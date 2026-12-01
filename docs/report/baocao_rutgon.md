@@ -745,7 +745,7 @@ Biến `DIACARE_FEATURES` quyết định agent nào được bật. Không đ�
 Dịch vụ API và giao diện web chạy ở hai cửa sổ:
 
 ```bash
-uvicorn api.main:app --app-dir src --port 8000      # API, khoảng 30 giây để nạp mô hình
+uvicorn api.main:app --app-dir src --port 8000      # API, nửa phút trở lên để nạp mô hình (mục 7.7)
 cd web && npm install && npm run dev                 # web ở http://localhost:3000
 ```
 
@@ -926,6 +926,36 @@ Tỉ lệ đạt cách nhau rất xa, nhưng kiểm định theo ca cho $p = 0{,
 
 Bài học trùng với mục 2.2: phép so sánh số phải làm bằng code. Mỗi chỗ để mô hình 3B tự so, nó đều có lúc so sai.
 
+## 7.7. Hiệu năng trên máy cá nhân
+
+**Vấn đề.** Các mục trên đo chất lượng câu trả lời, chưa đo hệ thống chạy nhanh hay chậm và tốn phần cứng ở đâu. Trước khi tối ưu, cần biết thời gian thật sự nằm ở bước nào.
+
+**Cách đo.** Script `tools/perf_probe.py` chạy 40 câu hỏi lấy xoay vòng từ bộ benchmark trên laptop RTX 3050 Ti 4 GB với mô hình `qwen2.5:3b`. Script ghi thời gian từng agent, và lấy mẫu mức dùng GPU, CPU, bộ nhớ GPU mỗi 0,2 giây. Câu đầu tiên chỉ để khởi động và không tính. Trước mỗi lượt đo, mô hình được gỡ khỏi GPU để hai lượt cùng điều kiện.
+
+**Phát hiện.**
+
+1. Bước gọi mô hình ngôn ngữ (Advisor) chiếm 97,5% thời gian một lượt. Mười agent còn lại cộng lại chỉ khoảng 130 ms.
+2. Trong 5,2 giây của Advisor, Ollama chỉ báo 3,2 giây. Khoảng 2,1 giây mất trước khi yêu cầu tới được Ollama, vì mã gọi `localhost`: trên Windows, tên này được thử theo IPv6 trước, mà Ollama chỉ nghe IPv4. Gọi thẳng `127.0.0.1` thì khoảng chờ chỉ còn 2–14 ms.
+3. Lượt đầu tiên sau khi khởi động mất 9–10 giây chỉ để nạp mô hình vào GPU.
+4. Lúc khởi động, việc nạp mô hình nhúng tốn thêm khoảng 4,7 giây vì hỏi Hugging Face qua mạng, dù mô hình đã có sẵn trong máy.
+
+**Sửa đổi.** Gọi Ollama qua `127.0.0.1` (URL `localhost` do người dùng đặt cũng được đổi tự động); hâm nóng mô hình ở luồng nền ngay khi API hoặc Streamlit khởi động; nạp mô hình nhúng không qua mạng khi đã có trong máy. Mô hình, lời dặn và cách truy hồi giữ nguyên.
+
+**Kết quả** (cùng máy, cùng 40 câu):
+
+| Chỉ số | Trước | Sau |
+|---|---:|---:|
+| Thời gian một lượt, trung vị | 5,14 s | 2,88 s |
+| Thời gian một lượt, p95 | 5,97 s | 3,61 s |
+| Tới chữ đầu tiên, trung vị | 2,69 s | 0,44 s |
+| Lượt đầu tiên sau khởi động | 12,5 s | 3,9 s |
+| Tỉ lệ thời gian GPU bận trong lúc chạy | 59% | 95% |
+| Nạp mô hình nhúng (đo lặp 3 lần) | 8,7 s | 4,0 s |
+
+Qua API thật, mô hình tự vào GPU 6 giây sau khi API sẵn sàng, chưa cần câu hỏi nào. Câu đầu tiên hiện chữ sau 1,5 giây, các câu sau sau 0,7–0,8 giây; số này cao hơn số của script một chút vì API gom chữ thành câu trọn vẹn và lọc an toàn trước khi gửi. Chất lượng truy hồi không đổi: recall@1 0,676, recall@4 0,794, MRR 0,725.
+
+**Còn lại.** Một lượt giờ gần như chỉ còn GPU sinh chữ: khoảng 190 token ở 76 token mỗi giây. Muốn nhanh hơn nữa thì phải trả lời ngắn hơn, hoặc dùng mô hình lượng tử hoá mạnh hơn hay nhỏ hơn, và mỗi cách đều có thể làm giảm chất lượng. Khởi động lạnh vẫn chậm vì thư viện `transformers` mất 21–46 giây để import trên máy này. Hệ chưa được đo khi nhiều người dùng cùng lúc. Số liệu đầy đủ ở `docs/results/2026-12-01_perf/`.
+
 # 8. Nhật ký lỗi và bài học
 
 Mỗi lỗi dưới đây là một bài học về chỗ hệ thống dễ sai. Bảng liệt kê những lỗi tiêu biểu; bảng đầy đủ ở Phụ lục C.
@@ -942,6 +972,7 @@ Mỗi lỗi dưới đây là một bài học về chỗ hệ thống dễ sai.
 | Mô hình 3B nói 7,8 mmol/L là "dưới mục tiêu" (Journal) | chạy thử với qwen2.5:3b | code ghi sẵn nhận định |
 | Gọi 23 trong 150 lượt là "số tự bịa" (báo cáo) | đọc từng câu chứa số bị gắn cờ | phân loại lại: chỉ 4 đến 5 lượt thật sự không có căn cứ |
 | Lưu số đo xong, đầu trang vẫn nhắc "chưa đo" (giao diện) | thử trên trình duyệt | lưu trong hàm callback của nút bấm |
+| Mỗi lần gọi mô hình mất thêm 2,1 giây vì `localhost` thử IPv6 trước (Advisor) | so thời gian Advisor với thời gian Ollama tự báo | gọi thẳng `127.0.0.1` (mục 7.7) |
 
 Bốn bài học rút ra:
 
@@ -965,6 +996,7 @@ Các hạn chế còn lại, theo từng phần:
 - **Đánh giá.** Bộ 62 ca còn nhỏ, khoảng tin cậy rộng, các mức tăng giữa các cấu hình chưa có ý nghĩa thống kê, và benchmark không chấm độ đúng y khoa của phần giải thích.
 - **Agent bữa ăn.** Chỉ nhận ra 44 món căng tin cộng 20 món nhập tay. Bảng tinh bột lấy từ Nutrition5k và USDA, không phải bảng thành phần thực phẩm Việt Nam. Gram từ ảnh sai khoảng ±30% mỗi món. Gợi ý ăn uống chỉ chỉ ra món góp nhiều tinh bột nhất chứ không chứng minh món đó làm tăng đường huyết.
 - **Bảo mật và triển khai.** Streamlit chưa có đăng nhập, chỉ nên dùng trên máy nhà phát triển. Web giữ token trong `localStorage`; bản chạy thật nên dùng cookie `HttpOnly` và HTTPS. Chưa có đổi mật khẩu hay quên mật khẩu. Dịch vụ `ollama` trong Docker Compose và MCP server chưa thử với một host thật.
+- **Hiệu năng.** Khởi động lạnh mất nửa phút trở lên, chủ yếu do import thư viện `transformers`. Chưa đo khi nhiều người dùng cùng lúc, và chưa đo riêng giọng nói hay nhận diện món ăn (mục 7.7).
 
 Danh sách đầy đủ từng điểm hạn chế ở Phụ lục E.
 
