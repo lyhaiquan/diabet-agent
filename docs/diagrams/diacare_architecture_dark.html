@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DiaCare-MAS · Kiến trúc tổng thể</title>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:  #141417;
+      --color-ink:    #f5f5f5;
+      --color-muted:  #bfc0c0;
+      --color-accent: #f08a59;
+      --font-sans:    'Geist', system-ui, sans-serif;
+      --font-serif:   'Noto Serif', serif;
+      --font-mono:    'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink);
+           min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em;
+               text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400;
+         letter-spacing: -0.02em; line-height: 1.15; color: var(--color-ink); margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 1000px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture · DiaCare-MAS · 1/4</p>
+    <h1>Kiến trúc tổng thể: mọi thứ chạy trên một laptop</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1000 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="diacare-architecture-dark-title diacare-architecture-dark-desc">
+        <title id="diacare-architecture-dark-title">DiaCare-MAS · Kiến trúc tổng thể</title>
+        <desc id="diacare-architecture-dark-desc">Trình duyệt mở web Next.js hoặc Streamlit; web gọi FastAPI, cả hai đưa câu hỏi tới Orchestrator, nơi đọc SQLite và kho tri thức rồi gọi Ollama trên GPU; FastAPI còn gọi dịch vụ Calo Khay khi quét ảnh món ăn.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bfc0c0"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#f08a59"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#739fdf"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#141417"/>
+
+        <!-- zones -->
+        <rect x="204" y="64" width="384" height="340" rx="8" fill="rgba(245,245,245,0.02)" stroke="rgba(245,245,245,0.14)" stroke-width="0.8"/>
+        <rect x="216" y="68" width="96" height="12" rx="2" fill="#141417"/>
+        <text x="264" y="77" fill="#949eb2" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">GIAO DIỆN · API</text>
+        <rect x="824" y="44" width="172" height="400" rx="8" fill="rgba(245,245,245,0.02)" stroke="rgba(245,245,245,0.14)" stroke-width="0.8"/>
+        <rect x="836" y="48" width="116" height="12" rx="2" fill="#141417"/>
+        <text x="894" y="57" fill="#949eb2" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">DỮ LIỆU · MÔ HÌNH</text>
+
+        <!-- arrows -->
+        <path d="M 160,228 H 182 Q 190,228 190,220 V 148 Q 190,140 198,140 H 218" fill="none" stroke="#739fdf" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <path d="M 160,252 H 182 Q 190,252 190,260 V 332 Q 190,340 198,340 H 218" fill="none" stroke="#739fdf" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <line x1="360" y1="140" x2="438" y2="140" stroke="#739fdf" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <rect x="372" y="122" width="56" height="12" rx="2" fill="#141417"/>
+        <text x="400" y="131" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">REST · SSE</text>
+        <path d="M 580,140 H 602 Q 610,140 610,148 V 220 Q 610,228 618,228 H 638" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 360,340 H 614 Q 622,340 622,332 V 260 Q 622,252 630,252 H 638" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="444" y="322" width="92" height="12" rx="2" fill="#141417"/>
+        <text x="490" y="331" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">CÙNG TIẾN TRÌNH</text>
+        <path d="M 580,124 H 790 Q 798,124 798,116 V 96 Q 798,88 806,88 H 838" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="660" y="106" width="76" height="12" rx="2" fill="#141417"/>
+        <text x="698" y="115" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">TÀI KHOẢN · LOG</text>
+        <path d="M 780,224 H 802 Q 810,224 810,216 V 114 Q 810,106 818,106 H 838" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 780,240 H 814 Q 822,240 822,232 V 194 Q 822,186 830,186 H 838" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="780" y1="256" x2="838" y2="256" stroke="#f08a59" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+        <path d="M 580,156 H 590 Q 598,156 598,164 V 332 a 8,8 0 0,0 0,16 V 390 Q 598,398 606,398 H 838" fill="none" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="690" y="380" width="72" height="12" rx="2" fill="#141417"/>
+        <text x="726" y="389" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">QUÉT ẢNH MÓN</text>
+
+        <!-- nodes -->
+        <rect x="40" y="212" width="120" height="56" rx="6" fill="#1f2026" stroke="#949eb2" stroke-width="1"/>
+        <text x="100" y="237" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Người dùng</text>
+        <text x="100" y="253" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">trình duyệt</text>
+
+        <rect x="220" y="112" width="140" height="56" rx="6" fill="#1f2026" stroke="rgba(245,245,245,0.60)" stroke-width="1"/>
+        <rect x="228" y="118" width="28" height="12" rx="2" fill="none" stroke="rgba(245,245,245,0.35)" stroke-width="0.8"/>
+        <text x="242" y="127" fill="#949eb2" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">WEB</text>
+        <text x="290" y="146" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Web Next.js</text>
+        <text x="290" y="160" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">localhost:3000</text>
+
+        <rect x="220" y="312" width="140" height="56" rx="6" fill="#1f2026" stroke="rgba(245,245,245,0.60)" stroke-width="1"/>
+        <rect x="228" y="318" width="28" height="12" rx="2" fill="none" stroke="rgba(245,245,245,0.35)" stroke-width="0.8"/>
+        <text x="242" y="327" fill="#949eb2" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">DEMO</text>
+        <text x="290" y="346" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Streamlit</text>
+        <text x="290" y="360" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">localhost:8501</text>
+
+        <rect x="440" y="112" width="140" height="56" rx="6" fill="#1f2026" stroke="rgba(245,245,245,0.60)" stroke-width="1"/>
+        <rect x="448" y="118" width="28" height="12" rx="2" fill="none" stroke="rgba(245,245,245,0.35)" stroke-width="0.8"/>
+        <text x="462" y="127" fill="#949eb2" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
+        <text x="510" y="146" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">FastAPI</text>
+        <text x="510" y="160" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">:8000 · JWT · SSE</text>
+
+        <rect x="640" y="208" width="140" height="64" rx="6" fill="#1f2026"/>
+        <rect x="640" y="208" width="140" height="64" rx="6" fill="rgba(240,138,89,0.12)" stroke="#f08a59" stroke-width="1.2"/>
+        <rect x="648" y="214" width="32" height="12" rx="2" fill="none" stroke="rgba(240,138,89,0.6)" stroke-width="0.8"/>
+        <text x="664" y="223" fill="#f08a59" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CORE</text>
+        <text x="710" y="245" fill="#f5f5f5" font-size="13" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Orchestrator</text>
+        <text x="710" y="260" fill="#f08a59" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">11 agent · một lượt</text>
+
+        <rect x="840" y="72" width="140" height="52" rx="6" fill="#1f2026" stroke="#bfc0c0" stroke-width="1"/>
+        <text x="910" y="94" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">SQLite</text>
+        <text x="910" y="109" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">hồ sơ · nhật ký · audit</text>
+
+        <rect x="840" y="160" width="140" height="52" rx="6" fill="#1f2026" stroke="#bfc0c0" stroke-width="1"/>
+        <text x="910" y="182" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Kho tri thức</text>
+        <text x="910" y="197" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">14 tài liệu · KG</text>
+
+        <rect x="840" y="248" width="140" height="52" rx="6" fill="#1f2026" stroke="rgba(245,245,245,0.35)" stroke-width="1"/>
+        <text x="910" y="270" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Ollama · GPU</text>
+        <text x="910" y="285" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">qwen2.5:3b</text>
+
+        <rect x="840" y="372" width="140" height="52" rx="6" fill="#1b1c20" stroke="rgba(245,245,245,0.30)" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="910" y="394" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Calo Khay</text>
+        <text x="910" y="409" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">YOLO + DINOv2 · :8010</text>
+
+        <!-- legend -->
+        <line x1="40" y1="456" x2="960" y2="456" stroke="rgba(245,245,245,0.10)" stroke-width="0.8"/>
+        <text x="40" y="482" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">CHÚ GIẢI</text>
+        <line x1="120" y1="479" x2="152" y2="479" stroke="#739fdf" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <text x="160" y="482" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace">HTTP từ trình duyệt</text>
+        <line x1="300" y1="479" x2="332" y2="479" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="340" y="482" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace">gọi nội bộ</text>
+        <line x1="440" y1="479" x2="472" y2="479" stroke="#f08a59" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+        <text x="480" y="482" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace">gọi mô hình ngôn ngữ (127.0.0.1)</text>
+        <line x1="700" y1="479" x2="732" y2="479" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <text x="740" y="482" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace">dịch vụ riêng, bật khi cần</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
