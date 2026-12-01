@@ -1,4 +1,5 @@
 // Gọi dịch vụ API DiaCare (src/api/main.py). Token JWT giữ trong localStorage của trình duyệt.
+import { trackCall, trackStart } from "./telemetry";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
 const TOKEN_KEY = "diacare.token";
@@ -18,7 +19,7 @@ export const CONTEXTS: Record<Context, string> = {
   random: "Bất kỳ",
 };
 
-export type User = { id: number; email: string; name: string | null };
+export type User = { id: number; email: string; name: string | null; is_admin?: boolean };
 export type Patient = {
   id: number;
   name: string;
@@ -167,10 +168,15 @@ async function request(path: string, init: RequestInit = {}): Promise<Response> 
   if (token) headers.set("Authorization", `Bearer ${token}`);
   if (init.body && typeof init.body === "string") headers.set("Content-Type", "application/json");
   let res: Response;
+  const t0 = performance.now();
+  const stop = trackStart(); // đo thời gian mỗi lần gọi API cho trang quản trị (chỉ đường dẫn và mili giây)
   try {
     res = await fetch(API_URL + path, { ...init, headers });
   } catch {
     throw new ApiError(0, `Không kết nối được máy chủ API (${API_URL}). Hãy chạy: uvicorn api.main:app --app-dir src --port 8000`);
+  } finally {
+    stop();
+    trackCall(path, performance.now() - t0);
   }
   if (!res.ok) {
     let body: unknown = null;
@@ -196,6 +202,32 @@ async function json<T>(path: string, init: RequestInit = {}): Promise<T> {
 const post = <T,>(path: string, body: unknown) => json<T>(path, { method: "POST", body: JSON.stringify(body) });
 const put = <T,>(path: string, body: unknown) => json<T>(path, { method: "PUT", body: JSON.stringify(body) });
 
+// ---- trang quản trị ----
+export type AdminOverview = {
+  hours: number; requests: number; errors_5xx: number; errors_4xx: number; slow_over_1s: number;
+  p50_ms: number | null; p95_ms: number | null; active_users: number; logins_ok: number; logins_failed: number;
+  page_views: number; dropped_logs: number;
+};
+export type RouteStat = {
+  method: string; route: string; count: number; errors_5xx: number; errors_4xx: number; avg_ms: number | null;
+  p50_ms: number | null; p95_ms: number | null; max_ms: number; ttfb_p95_ms: number | null;
+};
+export type PageStat = {
+  page: string; views: number; total_p50_ms: number | null; total_p95_ms: number | null; data_p95_ms: number | null;
+  nav_p95_ms: number | null; avg_api_calls: number | null; slowest_api: string | null; slowest_api_ms: number | null;
+};
+export type AgentStats = {
+  runs: number; error_runs: number; run_p50_ms: number | null; run_p95_ms: number | null;
+  agents: { agent: string; calls: number; avg_ms: number | null; p95_ms: number | null; max_ms: number; total_ms: number; share: number }[];
+};
+export type AccessRow = {
+  id: number; ts: string; method: string; route: string; status: number; ms: number; ttfb_ms: number | null;
+  user_id: number | null; email: string | null; patient_id: number | null; patient_owner: string | null;
+  ip: string | null; actor: string | null;
+};
+export type LoginRow = { ts: string; route: string; ok: boolean; status: number; email: string | null; ip: string | null };
+export type AdminUser = { id: number; email: string; name: string | null; created_at: string; patients: number; last_seen: string | null; requests: number };
+
 export const api = {
   register: (email: string, password: string, name?: string) =>
     post<{ access_token: string }>("/auth/register", { email, password, name: name || null }),
@@ -205,6 +237,23 @@ export const api = {
       body: new URLSearchParams({ username: email, password }),
     }),
   me: () => json<User>("/me"),
+
+  adminOverview: (hours: number) => json<AdminOverview>(`/admin/overview?hours=${hours}`),
+  adminRoutes: (hours: number) => json<RouteStat[]>(`/admin/routes?hours=${hours}`),
+  adminPages: (hours: number) => json<PageStat[]>(`/admin/pages?hours=${hours}`),
+  adminAgents: () => json<AgentStats>("/admin/agents?limit=300"),
+  adminUsers: () => json<AdminUser[]>("/admin/users"),
+  adminLogins: (hours: number) => json<LoginRow[]>(`/admin/logins?hours=${hours}&limit=100`),
+  adminAccess: (hours: number, f: { userId?: number; patientId?: number; route?: string; minMs?: number; errorsOnly?: boolean }) => {
+    const q = new URLSearchParams({ hours: String(hours), limit: "200" });
+    if (f.userId) q.set("user_id", String(f.userId));
+    if (f.patientId) q.set("patient_id", String(f.patientId));
+    if (f.route) q.set("route", f.route);
+    if (f.minMs) q.set("min_ms", String(f.minMs));
+    if (f.errorsOnly) q.set("errors_only", "true");
+    return json<AccessRow[]>(`/admin/access?${q}`);
+  },
+  reportPage: (r: Record<string, unknown>) => json<null>("/telemetry/page", { method: "POST", body: JSON.stringify(r) }),
 
   patients: () => json<Patient[]>("/patients"),
   createPatient: (name: string, diagnosed: boolean) => post<Patient>("/patients", { name, diagnosed }),

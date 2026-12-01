@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ErrorText } from "@/components/Notice";
+import { PageTimer } from "@/components/PageTimer";
 import { ReminderScheduler } from "@/components/Reminders";
 import { api } from "@/lib/api";
 import { SessionProvider, useSession } from "@/lib/session";
@@ -70,7 +71,7 @@ function FirstPatient() {
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  const { patient, patients, choosePatient, logout } = useSession();
+  const { patient, patients, choosePatient, logout, user } = useSession();
   const pathname = usePathname();
   if (!patient) return <FirstPatient />;
   return (
@@ -83,6 +84,7 @@ function Shell({ children }: { children: React.ReactNode }) {
               <option key={p.id} value={p.id}>{p.name}</option>
             ))}
           </select>
+          {user.is_admin && <Link href="/admin" className="btn-ghost">Quản trị</Link>}
           <button className="btn-ghost" onClick={logout}>Thoát</button>
         </div>
       </header>
@@ -98,8 +100,9 @@ function Shell({ children }: { children: React.ReactNode }) {
         ))}
       </nav>
       {/* key: đổi hồ sơ thì các trang tải lại dữ liệu từ đầu */}
-      <main className="shell" key={patient.id}>{children}</main>
+      <main className={pathname.startsWith("/admin") ? "shell wide" : "shell"} key={patient.id}>{children}</main>
       <ReminderScheduler patientId={patient.id} patientName={patient.name} />
+      <PageTimer patientId={patient.id} />
     </>
   );
 }

@@ -341,6 +341,12 @@ Cách chạy:
   tối đa `DIACARE_CHAT_QUEUE_SECONDS` (120 giây) rồi trả 503 kèm `Retry-After`. Ollama tự xếp hàng các câu gửi tới.
   Hai câu trong cùng một phiên chạy lần lượt để giữ đúng lịch sử và thứ tự tin nhắn. Phản hồi 👍/👎 sửa mô hình RL
   dưới một khoá riêng; với PostgreSQL đó là advisory lock, đúng cả khi chạy nhiều tiến trình.
+- **Trang quản trị** (`/admin` trên web, API `/admin/*`): chỉ tài khoản có email trong `DIACARE_ADMIN_EMAILS` (cách nhau
+  bằng dấu phẩy; không đặt thì không ai là quản trị viên) mới vào được. Hiện ai đăng nhập (đúng, sai), ai mở hồ sơ của ai,
+  request nào chậm (p50, p95, thời gian tới byte đầu và tổng, kèm lý do), trang nào mở chậm (đo ở trình duyệt, `POST
+  /telemetry/page`), và thời gian từng agent trong lượt tư vấn. Nhật ký truy cập (`access_log`, `page_views`) **chỉ ghi
+  siêu dữ liệu**: tài khoản, số id hồ sơ, đường dẫn mẫu, mã trạng thái, thời gian; không ghi nội dung câu hỏi, số đo, tên
+  hồ sơ hay mật khẩu. Giữ 30 ngày. Request của chính trang quản trị được ghi nhưng mặc định bị ẩn khỏi các bảng.
 - Chat có hai chế độ: `stream=false` trả JSON khi xong; `stream=true` trả luồng SSE (`step`, `token`, `done`), giao
   diện web dùng chế độ này để chữ hiện dần.
 
@@ -578,6 +584,7 @@ Mỗi lượt hỏi, lời nhắn gửi cho model (gồm tài liệu và hồ s�
 | `DIACARE_KEY_DIR` | `data/` | thư mục khoá mã hoá DB (`diacare_db.key`) và khoá ký token khi dùng PostgreSQL |
 | `DIACARE_CHAT_CONCURRENCY` | `4` | số lượt tư vấn API chạy cùng lúc |
 | `DIACARE_CHAT_QUEUE_SECONDS` | `120` | thời gian chờ suất tư vấn trước khi trả 503 |
+| `DIACARE_ADMIN_EMAILS` | (rỗng) | email quản trị viên, cách nhau bằng dấu phẩy; rỗng thì không ai vào được `/admin` |
 | `DIACARE_LOG` | `logs/runs.jsonl` | log JSONL từng lượt chạy (không ghi nguyên văn câu hỏi, chỉ ghi độ dài) |
 | `DIACARE_LOG_QUESTIONS` | tắt | `1`: ghi cả câu hỏi vào log JSONL, chỉ dùng khi chạy câu hỏi mẫu |
 | `DIACARE_FEATURES` | `default` | `default` = nutrition, memory, labs, kg, rl, journal; `v2` = nutrition, memory, labs (nhãn benchmark cũ, không KG, không RL); `all`/`v3` = thêm hybrid; `v1` = tắt hết; hoặc danh sách `nutrition,memory,labs,hybrid,kg,rl,journal` |

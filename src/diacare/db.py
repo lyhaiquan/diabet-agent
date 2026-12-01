@@ -177,6 +177,35 @@ CREATE TABLE IF NOT EXISTS doctor_questions (
     done INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS access_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts TEXT NOT NULL,
+    method TEXT NOT NULL,
+    route TEXT NOT NULL,
+    status INTEGER NOT NULL,
+    ms REAL NOT NULL,
+    ttfb_ms REAL,
+    user_id INTEGER,
+    patient_id INTEGER,
+    ip TEXT,
+    actor TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_access_ts ON access_log(ts);
+CREATE INDEX IF NOT EXISTS idx_access_user ON access_log(user_id, ts);
+CREATE TABLE IF NOT EXISTS page_views (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts TEXT NOT NULL,
+    user_id INTEGER,
+    patient_id INTEGER,
+    page TEXT NOT NULL,
+    nav_ms REAL,
+    data_ms REAL,
+    total_ms REAL NOT NULL,
+    api_calls INTEGER,
+    slowest_api TEXT,
+    slowest_ms REAL
+);
+CREATE INDEX IF NOT EXISTS idx_pages_ts ON page_views(ts);
 """
 
 
@@ -739,3 +768,87 @@ class Store:
             "avg_seconds": avg(sums["seconds"]),
             "flag_counts": flag_counts,
         }
+
+    # ---- nhật ký truy cập và đo thời gian (trang quản trị). Chỉ siêu dữ liệu, không nội dung sức khoẻ ----
+
+    def add_access(self, rows):
+        """rows: danh sách dict {ts, method, route, status, ms, ttfb_ms, user_id, patient_id, ip, actor}."""
+        for r in rows:
+            self.conn.execute(
+                "INSERT INTO access_log (ts, method, route, status, ms, ttfb_ms, user_id, patient_id, ip, actor)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (r["ts"], r["method"], r["route"], r["status"], r["ms"], r.get("ttfb_ms"), r.get("user_id"),
+                 r.get("patient_id"), r.get("ip"), r.get("actor")))
+        self.conn.commit()
+
+    def add_page_view(self, user_id, patient_id, page, nav_ms, data_ms, total_ms, api_calls, slowest_api, slowest_ms):
+        self.conn.execute(
+            "INSERT INTO page_views (ts, user_id, patient_id, page, nav_ms, data_ms, total_ms, api_calls, slowest_api,"
+            " slowest_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (_now(), user_id, patient_id, page, nav_ms, data_ms, total_ms, api_calls, slowest_api, slowest_ms))
+        self.conn.commit()
+
+    def purge_audit(self, before_iso):
+        """Xoá nhật ký cũ hơn mốc `before_iso` (giữ DB không phình mãi)."""
+        for table in ("access_log", "page_views"):
+            self.conn.execute(f"DELETE FROM {table} WHERE ts < ?", (before_iso,))
+        self.conn.commit()
+
+    _INTERNAL = " AND {a}route NOT LIKE '/admin/%' AND {a}route NOT LIKE '/telemetry/%'"
+
+    def access_rows(self, since_iso, user_id=None, patient_id=None, route=None, min_ms=None, status_min=None,
+                    limit=200):
+        """Các dòng nhật ký truy cập mới nhất trước, kèm email chủ tài khoản. Mặc định ẩn request của chính trang
+        quản trị và đo thời gian trang (chúng làm loãng danh sách); lọc đường dẫn chứa "admin" hoặc "telemetry" thì hiện."""
+        sql = ("SELECT a.id, a.ts, a.method, a.route, a.status, a.ms, a.ttfb_ms, a.user_id, a.patient_id, a.ip,"
+               " a.actor, u.email AS email FROM access_log a LEFT JOIN users u ON u.id = a.user_id WHERE a.ts >= ?")
+        args = [since_iso]
+        if user_id is not None:
+            sql += " AND a.user_id = ?"
+            args.append(user_id)
+        if patient_id is not None:
+            sql += " AND a.patient_id = ?"
+            args.append(patient_id)
+        if route:
+            sql += " AND a.route LIKE ?"
+            args.append("%" + route + "%")
+        if not route or not any(k in route for k in ("admin", "telemetry")):
+            sql += self._INTERNAL.format(a="a.")
+        if min_ms is not None:
+            sql += " AND a.ms >= ?"
+            args.append(min_ms)
+        if status_min is not None:
+            sql += " AND a.status >= ?"
+            args.append(status_min)
+        sql += " ORDER BY a.id DESC LIMIT ?"
+        args.append(int(limit))
+        return [dict(r) for r in self.conn.execute(sql, args).fetchall()]
+
+    def access_samples(self, since_iso, limit=50000):
+        """Mẫu (route, status, ms, ttfb, user) để tính phân vị theo đường dẫn."""
+        rows = self.conn.execute(
+            "SELECT method, route, status, ms, ttfb_ms, user_id, ts FROM access_log WHERE ts >= ?"
+            + self._INTERNAL.format(a="") + " ORDER BY id DESC LIMIT ?", (since_iso, int(limit))).fetchall()
+        return [dict(r) for r in rows]
+
+    def page_samples(self, since_iso, limit=20000):
+        rows = self.conn.execute(
+            "SELECT page, nav_ms, data_ms, total_ms, api_calls, slowest_api, slowest_ms FROM page_views"
+            " WHERE ts >= ? ORDER BY id DESC LIMIT ?", (since_iso, int(limit))).fetchall()
+        return [dict(r) for r in rows]
+
+    def run_traces(self, limit=500):
+        """Vết từng bước của các lượt tư vấn gần nhất (chỉ tên agent và mili giây, không đọc nội dung đã mã hoá)."""
+        rows = self.conn.execute(
+            "SELECT id, ts, error, usage_json, trace_json FROM runs ORDER BY id DESC LIMIT ?", (int(limit),)).fetchall()
+        return [{"id": r["id"], "ts": r["ts"], "error": r["error"], "usage": json.loads(r["usage_json"] or "{}"),
+                 "trace": json.loads(r["trace_json"] or "[]")} for r in rows]
+
+    def user_overview(self):
+        """Mỗi tài khoản: số hồ sơ và lần hoạt động gần nhất."""
+        return [dict(r) for r in self.conn.execute(
+            "SELECT u.id, u.email, u.name, u.created_at,"
+            " (SELECT COUNT(*) FROM patients p WHERE p.user_id = u.id) AS patients,"
+            " (SELECT MAX(a.ts) FROM access_log a WHERE a.user_id = u.id) AS last_seen,"
+            " (SELECT COUNT(*) FROM access_log a WHERE a.user_id = u.id) AS requests"
+            " FROM users u ORDER BY u.id").fetchall()]

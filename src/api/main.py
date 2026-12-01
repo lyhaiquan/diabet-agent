@@ -28,7 +28,7 @@ from fastapi.responses import RedirectResponse, Response, StreamingResponse
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from pydantic import BaseModel, Field
 
-from api import security
+from api import audit, security
 from diacare import checkin, journal, meal_scan, pg
 from diacare.coach import NUDGES, daily_nudge, load_coach
 from diacare.crypto import key_dir
@@ -80,6 +80,10 @@ def create_app(db_path=None, parts=None, secret=None, clock=None, cors_origins=N
             # dữ liệu, tách khỏi data/nutrition của ảnh
             app.state.secret = security.load_secret(key_dir(db_path) / "api_secret.key")
         app.state.parts = parts or build_parts()
+        try:
+            app.state.audit.purge()  # nhật ký truy cập chỉ giữ 30 ngày
+        except Exception:  # noqa: BLE001 - dọn nhật ký lỗi không được chặn việc khởi động
+            pass
         yield
 
     app = FastAPI(title="DiaCare API", version=API_VERSION, lifespan=lifespan,
@@ -99,6 +103,9 @@ def create_app(db_path=None, parts=None, secret=None, clock=None, cors_origins=N
         o.strip() for o in os.environ.get("DIACARE_CORS", "http://localhost:3000").split(",") if o.strip()]
     app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=True,
                        allow_methods=["*"], allow_headers=["*"])
+    app.state.audit = audit.AccessLogger(db_path)
+    # thêm SAU CORS nên là lớp ngoài cùng: đo cả thời gian của các lớp bên trong
+    app.add_middleware(audit.AccessLogMiddleware, logger=app.state.audit, secret_of=lambda: app.state.secret)
     _routes(app)
     return app
 
@@ -135,6 +142,21 @@ def owned_patient(patient_id: int, user=Depends(current_user), store: Store = De
     if patient is None or store.patient_owner(patient_id) != user["id"]:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy hồ sơ.")
     return patient
+
+
+def _admin_emails():
+    return {e.strip().lower() for e in os.environ.get("DIACARE_ADMIN_EMAILS", "").split(",") if e.strip()}
+
+
+def is_admin(user):
+    return (user["email"] or "").strip().lower() in _admin_emails()
+
+
+def admin_user(user=Depends(current_user)):
+    """Chỉ email nằm trong DIACARE_ADMIN_EMAILS. Không đặt biến thì không ai là quản trị viên."""
+    if not is_admin(user):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Cần quyền quản trị.")
+    return user
 
 
 def _not_found(what="Không tìm thấy."):
@@ -486,6 +508,7 @@ def _routes(app):  # noqa: C901 - danh sách endpoint, đọc tuần tự dễ h
     @app.post("/auth/register", status_code=201, tags=["tài khoản"])
     def register(body: RegisterIn, request: Request, store: Store = Depends(get_store)):
         limiter, ip_key = request.app.state.limiter, ("register-ip", _client_ip(request))
+        request.state.actor = body.email.strip().lower()  # nhật ký truy cập: ai đăng ký
         _throttle(limiter, [(ip_key, REGISTER_PER_IP)])
         limiter.hit(ip_key, REGISTER_PER_IP[1])
         uid = store.create_user(body.email, security.hash_password(body.password), body.name)
@@ -500,6 +523,7 @@ def _routes(app):  # noqa: C901 - danh sách endpoint, đọc tuần tự dễ h
         Sai quá 5 lần cho một email (hoặc 30 lần từ một IP) trong 15 phút thì trả 429 kèm Retry-After,
         như nhau dù email có tài khoản hay không."""
         limiter = request.app.state.limiter
+        request.state.actor = form.username.strip().lower()  # nhật ký truy cập: email đang thử đăng nhập
         email_key = ("login-email", form.username.strip().lower())
         ip_key = ("login-ip", _client_ip(request))
         _throttle(limiter, [(email_key, LOGIN_FAILS_PER_EMAIL), (ip_key, LOGIN_FAILS_PER_IP)])
@@ -510,12 +534,14 @@ def _routes(app):  # noqa: C901 - danh sách endpoint, đọc tuần tự dễ h
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Email hoặc mật khẩu không đúng.",
                                 headers={"WWW-Authenticate": "Bearer"})
         limiter.reset(email_key)  # đăng nhập đúng: xoá đếm của email, giữ đếm theo IP
+        request.state.user_id = user["id"]
         return {"access_token": security.create_token(user["id"], request.app.state.secret),
                 "token_type": "bearer"}
 
     @app.get("/me", tags=["tài khoản"])
     def me(user=Depends(current_user)):
-        return {"id": user["id"], "email": user["email"], "name": user["name"], "created_at": user["created_at"]}
+        return {"id": user["id"], "email": user["email"], "name": user["name"], "created_at": user["created_at"],
+                "is_admin": is_admin(user)}
 
     # -- hồ sơ --
     @app.get("/patients", tags=["hồ sơ"])
@@ -1061,6 +1087,84 @@ def _routes(app):  # noqa: C901 - danh sách endpoint, đọc tuần tự dễ h
         if res is None:
             raise HTTPException(409, "Lượt này đã được chấm rồi.")
         return res
+
+    _admin_routes(app)
+
+
+class PageViewIn(BaseModel):
+    """Thời gian mở một trang do trình duyệt đo. Chỉ số và tên trang: không có nội dung."""
+    page: str = Field(min_length=1, max_length=80)
+    nav_ms: float | None = Field(None, ge=0, le=600000)
+    data_ms: float | None = Field(None, ge=0, le=600000)
+    total_ms: float = Field(ge=0, le=600000)
+    api_calls: int | None = Field(None, ge=0, le=1000)
+    slowest_api: str | None = Field(None, max_length=120)
+    slowest_ms: float | None = Field(None, ge=0, le=600000)
+    patient_id: int | None = None
+
+
+def _admin_routes(app):
+    """Trang quản trị: ai vào hồ sơ của ai, request nào chậm, trang nào chậm, agent nào chậm. Chỉ siêu dữ liệu."""
+
+    @app.post("/telemetry/page", status_code=204, tags=["quản trị"])
+    def telemetry_page(body: PageViewIn, user=Depends(current_user), store: Store = Depends(get_store)):
+        pid = body.patient_id if body.patient_id is not None and store.patient_owner(body.patient_id) == user["id"]             else None  # chỉ nhận hồ sơ của chính tài khoản này
+        store.add_page_view(user["id"], pid, body.page, body.nav_ms, body.data_ms, body.total_ms, body.api_calls,
+                            body.slowest_api, body.slowest_ms)
+        return Response(status_code=204)
+
+    @app.get("/admin/overview", tags=["quản trị"])
+    def admin_overview(request: Request, hours: int = Query(24, ge=1, le=720), _=Depends(admin_user),
+                       store: Store = Depends(get_store)):
+        request.app.state.audit.flush(2.0)
+        since = audit.since_iso(hours)
+        return {"hours": hours, "dropped_logs": request.app.state.audit.dropped,
+                **audit.overview(store.access_samples(since), store.page_samples(since))}
+
+    @app.get("/admin/routes", tags=["quản trị"])
+    def admin_routes_stats(request: Request, hours: int = Query(24, ge=1, le=720), _=Depends(admin_user),
+                           store: Store = Depends(get_store)):
+        request.app.state.audit.flush(2.0)
+        return audit.route_stats(store.access_samples(audit.since_iso(hours)))
+
+    @app.get("/admin/pages", tags=["quản trị"])
+    def admin_pages(hours: int = Query(24, ge=1, le=720), _=Depends(admin_user), store: Store = Depends(get_store)):
+        return audit.page_stats(store.page_samples(audit.since_iso(hours)))
+
+    @app.get("/admin/agents", tags=["quản trị"])
+    def admin_agents(limit: int = Query(200, ge=1, le=2000), _=Depends(admin_user), store: Store = Depends(get_store)):
+        return audit.agent_stats(store.run_traces(limit))
+
+    @app.get("/admin/access", tags=["quản trị"])
+    def admin_access(request: Request, hours: int = Query(24, ge=1, le=720), user_id: int | None = None,
+                     patient_id: int | None = None, route: str | None = Query(None, max_length=80),
+                     min_ms: float | None = Query(None, ge=0), errors_only: bool = False,
+                     limit: int = Query(200, ge=1, le=1000), _=Depends(admin_user),
+                     store: Store = Depends(get_store)):
+        request.app.state.audit.flush(2.0)
+        rows = store.access_rows(audit.since_iso(hours), user_id, patient_id, route, min_ms,
+                                 400 if errors_only else None, limit)
+        owners = {}
+        for r in rows:  # chủ sở hữu hồ sơ được mở: để thấy "ai vào hồ sơ của ai"
+            pid = r["patient_id"]
+            if pid is not None and pid not in owners:
+                oid = store.patient_owner(pid)
+                owner = store.get_user(oid) if oid is not None else None
+                owners[pid] = owner["email"] if owner else None
+            r["patient_owner"] = owners.get(pid)
+        return rows
+
+    @app.get("/admin/logins", tags=["quản trị"])
+    def admin_logins(request: Request, hours: int = Query(24, ge=1, le=720), limit: int = Query(200, ge=1, le=1000),
+                     _=Depends(admin_user), store: Store = Depends(get_store)):
+        request.app.state.audit.flush(2.0)
+        rows = store.access_rows(audit.since_iso(hours), route="/auth/", limit=limit)
+        return [{"ts": r["ts"], "route": r["route"], "ok": r["status"] in (200, 201), "status": r["status"],
+                 "email": r["actor"], "ip": r["ip"]} for r in rows]
+
+    @app.get("/admin/users", tags=["quản trị"])
+    def admin_users(_=Depends(admin_user), store: Store = Depends(get_store)):
+        return store.user_overview()
 
 
 app = create_app()
