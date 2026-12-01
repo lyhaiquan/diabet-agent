@@ -1,0 +1,160 @@
+{
+  "model": "qwen2.5:3b",
+  "n": 40,
+  "cold_start_ms": {
+    "import_ms": 11052.2,
+    "predictor_load_ms": 6004.5,
+    "embed_model_load_ms": 44368.6,
+    "kb_index_ms": 5436.1,
+    "graph_build_ms": 17.4,
+    "rl_policy_ms": 1.5,
+    "nutrition_ms": 1.9,
+    "total_parts_ms": 66882.1
+  },
+  "first_llm_call": {
+    "prompt_tokens": 1286,
+    "completion_tokens": 201,
+    "seconds": 12.497,
+    "num_ctx": 4096,
+    "load_ms": 9093.0,
+    "prompt_eval_ms": 664.2,
+    "eval_ms": 2709.0,
+    "est_prompt_tokens": 941
+  },
+  "turn": {
+    "wall_p50_ms": 5138.7,
+    "wall_p95_ms": 5966.0,
+    "ttft_p50_ms": 2694.1,
+    "ttft_p95_ms": 2835.4
+  },
+  "llm": {
+    "runs_with_llm": 36,
+    "completion_tokens_mean": 191.7,
+    "prompt_tokens_mean": 1303.9,
+    "prompt_eval_ms_mean": 478.6,
+    "eval_ms_mean": 2517.6,
+    "load_ms_mean": 11.9,
+    "gen_tok_per_s": 76.2,
+    "prompt_tok_per_s": 2766.9
+  },
+  "agents": [
+    {
+      "agent": "Advisor",
+      "n": 36,
+      "mean_ms": 5125.0,
+      "p50_ms": 5052.2,
+      "p95_ms": 6028.1,
+      "share": 0.975
+    },
+    {
+      "agent": "Retriever",
+      "n": 36,
+      "mean_ms": 74.7,
+      "p50_ms": 67.5,
+      "p95_ms": 123.3,
+      "share": 0.014
+    },
+    {
+      "agent": "Predictor",
+      "n": 36,
+      "mean_ms": 39.2,
+      "p50_ms": 31.1,
+      "p95_ms": 80.7,
+      "share": 0.007
+    },
+    {
+      "agent": "Nutrition",
+      "n": 36,
+      "mean_ms": 9.6,
+      "p50_ms": 3.8,
+      "p95_ms": 35.2,
+      "share": 0.002
+    },
+    {
+      "agent": "Lab",
+      "n": 36,
+      "mean_ms": 3.5,
+      "p50_ms": 0.6,
+      "p95_ms": 20.6,
+      "share": 0.001
+    },
+    {
+      "agent": "Journal",
+      "n": 36,
+      "mean_ms": 0.0,
+      "p50_ms": 0.0,
+      "p95_ms": 0.0,
+      "share": 0.0
+    },
+    {
+      "agent": "Graph",
+      "n": 36,
+      "mean_ms": 0.3,
+      "p50_ms": 0.1,
+      "p95_ms": 1.0,
+      "share": 0.0
+    },
+    {
+      "agent": "RL",
+      "n": 36,
+      "mean_ms": 0.5,
+      "p50_ms": 0.5,
+      "p95_ms": 0.8,
+      "share": 0.0
+    },
+    {
+      "agent": "Context",
+      "n": 36,
+      "mean_ms": 0.0,
+      "p50_ms": 0.0,
+      "p95_ms": 0.1,
+      "share": 0.0
+    },
+    {
+      "agent": "Critic",
+      "n": 36,
+      "mean_ms": 0.6,
+      "p50_ms": 0.6,
+      "p95_ms": 1.2,
+      "share": 0.0
+    },
+    {
+      "agent": "Rules",
+      "n": 36,
+      "mean_ms": 1.0,
+      "p50_ms": 0.9,
+      "p95_ms": 1.7,
+      "share": 0.0
+    },
+    {
+      "agent": "Orchestrator",
+      "n": 4,
+      "mean_ms": 12.4,
+      "p50_ms": 8.9,
+      "p95_ms": 22.5,
+      "share": 0.0
+    }
+  ],
+  "during_llm": {
+    "gpu_util_mean": 55.2,
+    "gpu_util_p95": 100.0,
+    "vram_mb_max": 2173.0,
+    "cpu_total_mean": 31.1,
+    "cpu_ollama_mean": 0.1,
+    "samples": 909
+  },
+  "outside_llm": {
+    "gpu_util_mean": 93.6,
+    "gpu_util_p95": 95.0,
+    "vram_mb_max": 2173.0,
+    "cpu_total_mean": 36.8,
+    "cpu_ollama_mean": 0.1,
+    "samples": 16
+  },
+  "gpu_busy_share": 0.589,
+  "idle": {
+    "gpu_util_mean": 3.3,
+    "cpu_total_mean": 39.0,
+    "vram_mb": 15.7
+  }
+}

@@ -27,7 +27,7 @@ def make_llm(kind=None, model=None, num_ctx=None):
     model = model or os.environ.get("DIACARE_MODEL") or "qwen2.5:3b"
     num_ctx = int(num_ctx or os.environ.get("DIACARE_NUM_CTX") or DEFAULT_NUM_CTX)
     # DIACARE_OLLAMA_URL: địa chỉ gốc của Ollama khi không chạy cùng máy (vd http://ollama:11434 trong Docker Compose)
-    base = (os.environ.get("DIACARE_OLLAMA_URL") or "http://localhost:11434").rstrip("/")
+    base = (os.environ.get("DIACARE_OLLAMA_URL") or "http://127.0.0.1:11434").rstrip("/")
     # DIACARE_OLLAMA_TOKEN: token của cổng chặn khi Ollama chạy trên Kaggle qua tunnel (kaggle/build_ollama_notebook.py)
     token = os.environ.get("DIACARE_OLLAMA_TOKEN") or None
     timeout = os.environ.get("DIACARE_OLLAMA_TIMEOUT")

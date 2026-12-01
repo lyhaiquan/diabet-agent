@@ -57,14 +57,18 @@ def test_last_usage(monkeypatch):
     patch(monkeypatch, FULL)
     llm = OllamaLLM(num_ctx=2048)
     llm([])
-    assert llm.last_usage == {"prompt_tokens": 120, "completion_tokens": 30, "seconds": 1.5, "num_ctx": 2048}
+    u = llm.last_usage
+    assert {k: u[k] for k in ("prompt_tokens", "completion_tokens", "seconds", "num_ctx")} == {
+        "prompt_tokens": 120, "completion_tokens": 30, "seconds": 1.5, "num_ctx": 2048}
+    assert set(u) >= {"load_ms", "prompt_eval_ms", "eval_ms"}  # thời gian từng pha của Ollama, để đo hiệu năng
 
 
 def test_missing_usage_fields_give_zeros(monkeypatch):
     patch(monkeypatch, {"message": {"content": "ok"}})
     llm = OllamaLLM(num_ctx=2048)
     assert llm([]) == "ok"
-    assert llm.last_usage == {"prompt_tokens": 0, "completion_tokens": 0, "seconds": 0.0, "num_ctx": 2048}
+    assert llm.last_usage == {"prompt_tokens": 0, "completion_tokens": 0, "seconds": 0.0, "num_ctx": 2048,
+                              "load_ms": 0.0, "prompt_eval_ms": 0.0, "eval_ms": 0.0}
 
 
 def test_num_predict_is_sent_and_matches_answer_reserve(monkeypatch):

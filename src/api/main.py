@@ -34,6 +34,7 @@ from diacare.coach import NUDGES, daily_nudge, load_coach
 from diacare.crypto import key_dir
 from diacare.db import Store
 from diacare.factory import DEFAULT_DB_PATH, ROOT, build_parts, orchestrator_from_parts
+from diacare.llm import warm_in_background
 from diacare.labs import (LABELS as LAB_LABELS, LabAgent, classify, import_photo, parse_lab_file,
                           parse_lab_text, unit_text)
 from diacare.memory import KIND_LABELS, has_diagnosis
@@ -80,6 +81,7 @@ def create_app(db_path=None, parts=None, secret=None, clock=None, cors_origins=N
             # dữ liệu, tách khỏi data/nutrition của ảnh
             app.state.secret = security.load_secret(key_dir(db_path) / "api_secret.key")
         app.state.parts = parts or build_parts()
+        warm_in_background(app.state.parts.llm)  # nạp mô hình vào GPU ngay, không đợi người hỏi đầu tiên
         try:
             app.state.audit.purge()  # nhật ký truy cập chỉ giữ 30 ngày
         except Exception:  # noqa: BLE001 - dọn nhật ký lỗi không được chặn việc khởi động

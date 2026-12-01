@@ -3,6 +3,7 @@ import os
 import re
 import threading
 import urllib.error
+import urllib.parse
 import urllib.request
 import zlib
 
@@ -42,11 +43,37 @@ class LLMUnavailable(RuntimeError):
     """Không gọi được mô hình (hết thời gian chờ, mất kết nối, bị từ chối). Thông điệp viết cho người dùng."""
 
 
+def warm_in_background(llm):
+    """Hâm nóng mô hình ở luồng nền; lỗi (Ollama chưa chạy) thì bỏ qua, lượt hỏi thật sẽ báo lỗi rõ ràng."""
+    if not hasattr(llm, "warm"):
+        return None
+
+    def run():
+        try:
+            llm.warm()
+        except Exception:  # noqa: BLE001
+            pass
+    t = threading.Thread(target=run, name="llm-warm", daemon=True)
+    t.start()
+    return t
+
+
+def ipv4_localhost(url):
+    """http://localhost:... -> http://127.0.0.1:... Trên Windows, "localhost" phân giải ra ::1 (IPv6) trước; Ollama chỉ
+    nghe 127.0.0.1 nên mỗi lần gọi phải chờ thử IPv6 hỏng rồi mới sang IPv4. Đo 2026-12-01: 2,1 giây mỗi lần gọi qua
+    localhost so với 2-14 ms qua 127.0.0.1, tức khoảng 40% thời gian một lượt tư vấn."""
+    parts = urllib.parse.urlsplit(url)
+    if parts.hostname == "localhost":
+        netloc = parts.netloc.replace("localhost", "127.0.0.1", 1)
+        return urllib.parse.urlunsplit(parts._replace(netloc=netloc))
+    return url
+
+
 class OllamaLLM(_PerThreadUsage):
-    def __init__(self, model="qwen2.5:7b", url="http://localhost:11434/api/chat",
+    def __init__(self, model="qwen2.5:7b", url="http://127.0.0.1:11434/api/chat",
                  num_ctx=DEFAULT_NUM_CTX, temperature=0.2, timeout=None,
                  num_predict=DEFAULT_NUM_PREDICT, token=None):
-        self.model, self.url, self.num_ctx = model, url, num_ctx
+        self.model, self.url, self.num_ctx = model, ipv4_localhost(url), num_ctx
         # token: khi Ollama chạy ở máy khác qua tunnel công khai (kaggle/build_ollama_notebook.py), cổng chặn phía đó
         # chỉ cho qua yêu cầu có header "Authorization: Bearer <token>"
         self.token = token
@@ -57,6 +84,17 @@ class OllamaLLM(_PerThreadUsage):
         self.keep_alive = os.environ.get("DIACARE_OLLAMA_KEEP_ALIVE", "30m")
         self.temperature, self.timeout, self.num_predict = temperature, timeout, num_predict
         self.last_usage = {}
+
+    def warm(self):
+        """Nạp mô hình vào GPU trước câu hỏi đầu tiên. Ollama: /api/chat với danh sách tin nhắn rỗng chỉ nạp mô hình,
+        không sinh chữ. Đo 2026-12-01: lượt đầu không hâm nóng mất 9,8 giây chỉ để nạp qwen2.5:3b."""
+        headers = {"Content-Type": "application/json"}
+        if self.token:
+            headers["Authorization"] = f"Bearer {self.token}"
+        body = json.dumps({"model": self.model, "messages": [], "keep_alive": self.keep_alive}).encode("utf-8")
+        with urllib.request.urlopen(urllib.request.Request(self.url, data=body, headers=headers),
+                                    timeout=self.timeout) as resp:
+            resp.read()
 
     def __call__(self, messages, on_token=None):
         """on_token(piece): nhận từng đoạn chữ khi model sinh ra (Ollama stream NDJSON)."""
@@ -103,6 +141,10 @@ class OllamaLLM(_PerThreadUsage):
             "completion_tokens": data.get("eval_count", 0),
             "seconds": round(data.get("total_duration", 0) / 1e9, 3),
             "num_ctx": self.num_ctx,
+            # tách thời gian của Ollama: nạp mô hình vào GPU, đọc ngữ cảnh, sinh chữ (để đo hiệu năng)
+            "load_ms": round(data.get("load_duration", 0) / 1e6, 1),
+            "prompt_eval_ms": round(data.get("prompt_eval_duration", 0) / 1e6, 1),
+            "eval_ms": round(data.get("eval_duration", 0) / 1e6, 1),
         }
         # Ollama báo done_reason="length" khi dừng vì chạm num_predict: câu cuối bị cắt giữa chừng
         if data.get("done_reason") == "length" or (
@@ -135,7 +177,12 @@ def ollama_llm(**kwargs):
 
 def sbert_embed_fn(name="paraphrase-multilingual-MiniLM-L12-v2"):
     from sentence_transformers import SentenceTransformer
-    model = SentenceTransformer(name)
+    # Mô hình đã có trong bộ nhớ đệm thì nạp offline: không hỏi Hugging Face qua mạng (đo 2026-12-01: 7,0 giây còn
+    # 2,0 giây). Máy chưa có mô hình thì tải như cũ.
+    try:
+        model = SentenceTransformer(name, local_files_only=True)
+    except Exception:  # noqa: BLE001 - chưa có trong bộ nhớ đệm, hoặc thư viện cũ không có tham số này
+        model = SentenceTransformer(name)
     return lambda texts: model.encode(texts)
 
 

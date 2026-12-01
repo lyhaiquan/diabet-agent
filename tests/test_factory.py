@@ -104,6 +104,7 @@ def test_hybrid_feature_selects_retriever_mode(tmp_path):
 def test_ollama_url_from_env(monkeypatch):
     from diacare.factory import make_llm
     monkeypatch.delenv("DIACARE_OLLAMA_URL", raising=False)
-    assert make_llm("ollama").url == "http://localhost:11434/api/chat"
+    # 127.0.0.1 chứ không phải localhost: trên Windows localhost thử IPv6 trước, chậm 2 giây mỗi lần gọi
+    assert make_llm("ollama").url == "http://127.0.0.1:11434/api/chat"
     monkeypatch.setenv("DIACARE_OLLAMA_URL", "http://ollama:11434/")
     assert make_llm("ollama").url == "http://ollama:11434/api/chat"

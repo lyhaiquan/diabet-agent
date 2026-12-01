@@ -18,6 +18,7 @@ from diacare.flowviz import flow_html  # noqa: E402
 from diacare.kg import subgraph_dot, subgraph_edges  # noqa: E402
 from diacare.labs import (LABELS as LAB_LABELS, unit_text, LabAgent, classify, parse_lab_file,  # noqa: E402
                           parse_lab_text, worst_level)
+from diacare.llm import warm_in_background  # noqa: E402
 from diacare.memory import KIND_LABELS, has_diagnosis  # noqa: E402
 from diacare.ocr import UploadRejected  # noqa: E402
 from diacare.orchestrator import Orchestrator  # noqa: E402
@@ -88,6 +89,7 @@ def _warm_up(base):
     """Làm sẵn những việc chỉ chậm ở lần đầu, để lần đầu mở từng trang không phải chờ (đo 2026-11-25 trên bản sao DB):
     lần dự đoán đầu của mô hình nguy cơ (trang Tư vấn, 1,8 giây) và nạp thư viện biểu đồ altair cho st.line_chart
     (trang Thống kê, 2,4 giây). Dự đoán chạy ngay (nhanh khi đã có mô hình); altair nạp ở luồng nền."""
+    warm_in_background(getattr(base, "llm", None))  # nạp mô hình ngôn ngữ vào GPU ở luồng nền
     try:
         base.predictor.predict(LOW_RISK)
         compare_models(ROOT / "models", LOW_RISK)
