@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DiaCare-MAS · Huấn luyện Predictor</title>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:  #141417;
+      --color-ink:    #f5f5f5;
+      --color-muted:  #bfc0c0;
+      --color-accent: #f08a59;
+      --font-sans:    'Geist', system-ui, sans-serif;
+      --font-serif:   'Noto Serif', serif;
+      --font-mono:    'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink);
+           min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em;
+               text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400;
+         letter-spacing: -0.02em; line-height: 1.15; color: var(--color-ink); margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 1000px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Process · DiaCare-MAS · 8/8 · tools/train_multisource.py</p>
+    <h1>Predictor: ba nguồn dữ liệu, một xác suất đã hiệu chỉnh</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1000 610" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="diacare-predictor-dark-title diacare-predictor-dark-desc">
+        <title id="diacare-predictor-dark-title">DiaCare-MAS · Huấn luyện Predictor</title>
+        <desc id="diacare-predictor-dark-desc">BRFSS 2015, BRFSS 2023 và NHANES 2013–2020 được gộp về 21 chỉ số kèm cờ thiếu, mỗi nguồn chia 70/10/20. Bốn mô hình được so sánh; HistGradientBoosting được chọn và hiệu chỉnh isotonic, lưu thành predictor_ms.joblib. Lúc chạy, Predictor trả xác suất trong khoảng 39 ms và Rules chia mức nguy cơ theo ngưỡng 0,10 và 0,30. So với MLP cũ chỉ học BRFSS 2015, AUC gần như giữ nguyên còn sai lệch hiệu chỉnh ECE giảm từ 0,234 xuống 0,004 trên BRFSS 2015.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bfc0c0"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#f08a59"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#739fdf"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#141417"/>
+
+        <text x="40" y="60" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">HUẤN LUYỆN MỘT LẦN</text>
+        <text x="540" y="290" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">MỖI LƯỢT HỎI</text>
+
+        <!-- arrows -->
+        <path d="M 240,108 H 262 Q 270,108 270,116 V 154 Q 270,162 278,162 H 298" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="240" y1="180" x2="298" y2="180" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 240,252 H 262 Q 270,252 270,244 V 206 Q 270,198 278,198 H 298" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="480" y1="180" x2="538" y2="180" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="720" y1="180" x2="778" y2="180" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="733" y="162" width="32" height="12" rx="2" fill="#141417"/>
+        <text x="749" y="171" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">CHỌN</text>
+        <line x1="870" y1="216" x2="870" y2="298" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="878" y="251" width="40" height="12" rx="2" fill="#141417"/>
+        <text x="898" y="260" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">JOBLIB</text>
+        <line x1="780" y1="330" x2="722" y2="330" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="725" y="312" width="52" height="12" rx="2" fill="#141417"/>
+        <text x="751" y="321" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">XÁC SUẤT</text>
+
+        <!-- sources -->
+        <rect x="40" y="80" width="200" height="56" rx="6" fill="#1f2026" stroke="#949eb2" stroke-width="1"/>
+        <text x="140" y="103" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">BRFSS 2015</text>
+        <text x="140" y="119" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">253.680 người · bản gốc</text>
+        <rect x="40" y="152" width="200" height="56" rx="6" fill="#1f2026" stroke="#949eb2" stroke-width="1"/>
+        <text x="140" y="175" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">BRFSS 2023</text>
+        <text x="140" y="191" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">261.589 người · mã hoá lại</text>
+        <rect x="40" y="224" width="200" height="56" rx="6" fill="#1f2026" stroke="#949eb2" stroke-width="1"/>
+        <text x="140" y="247" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">NHANES 2013–2020</text>
+        <text x="140" y="263" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">20.068 người · có xét nghiệm</text>
+
+        <!-- training -->
+        <rect x="300" y="144" width="180" height="72" rx="6" fill="#1f2026" stroke="rgba(245,245,245,0.60)" stroke-width="1"/>
+        <text x="390" y="170" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Gộp &amp; chia</text>
+        <text x="390" y="187" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">21 chỉ số + cờ thiếu</text>
+        <text x="390" y="200" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">70 / 10 / 20 mỗi nguồn</text>
+
+        <rect x="540" y="144" width="180" height="72" rx="6" fill="#1f2026" stroke="rgba(245,245,245,0.60)" stroke-width="1"/>
+        <text x="630" y="170" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">So 4 mô hình</text>
+        <text x="630" y="187" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">MLP cũ · LR · MLP · HGB</text>
+        <text x="630" y="200" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">AUC · Brier · ECE</text>
+
+        <rect x="780" y="144" width="180" height="72" rx="6" fill="#1f2026"/>
+        <rect x="780" y="144" width="180" height="72" rx="6" fill="rgba(240,138,89,0.12)" stroke="#f08a59" stroke-width="1.2"/>
+        <text x="870" y="170" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">HGB + isotonic</text>
+        <text x="870" y="187" fill="#f08a59" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">hiệu chỉnh trên phần 10%</text>
+        <text x="870" y="200" fill="#f08a59" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">predictor_ms.joblib</text>
+
+        <!-- runtime -->
+        <rect x="780" y="300" width="180" height="60" rx="6" fill="#1f2026" stroke="rgba(245,245,245,0.60)" stroke-width="1"/>
+        <text x="870" y="326" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Predictor</text>
+        <text x="870" y="342" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">từ hồ sơ · 39 ms</text>
+
+        <rect x="540" y="300" width="180" height="60" rx="6" fill="#1f2026" stroke="rgba(245,245,245,0.60)" stroke-width="1"/>
+        <text x="630" y="321" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Mức nguy cơ</text>
+        <text x="630" y="337" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">thấp &lt; 0,10 · cao ≥ 0,30</text>
+        <text x="630" y="350" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">cao → Rules nhắc đi khám</text>
+
+        <!-- results table -->
+        <line x1="40" y1="392" x2="960" y2="392" stroke="rgba(245,245,245,0.10)" stroke-width="0.8"/>
+        <text x="40" y="414" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">TẬP KIỂM TRA TỪNG NGUỒN · MLP CŨ (CHỈ BRFSS 2015) → HGB ĐÃ HIỆU CHỈNH</text>
+        <text x="40" y="440" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">NGUỒN</text>
+        <text x="260" y="440" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">SỐ NGƯỜI</text>
+        <text x="420" y="440" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">AUC · PHÂN BIỆT</text>
+        <text x="640" y="440" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">ECE · SAI LỆCH XÁC SUẤT</text>
+        <line x1="40" y1="448" x2="960" y2="448" stroke="rgba(245,245,245,0.12)" stroke-width="0.8"/>
+
+        <text x="40" y="470" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif">BRFSS 2015</text>
+        <text x="260" y="470" fill="#bfc0c0" font-size="11" font-family="'Geist Mono', monospace">50.736</text>
+        <text x="420" y="470" font-size="11" font-family="'Geist Mono', monospace"><tspan fill="#949eb2">0,831</tspan><tspan fill="#949eb2"> → </tspan><tspan fill="#f5f5f5">0,829</tspan></text>
+        <text x="640" y="470" font-size="11" font-family="'Geist Mono', monospace"><tspan fill="#949eb2">0,234</tspan><tspan fill="#949eb2"> → </tspan><tspan fill="#f08a59">0,004</tspan></text>
+
+        <text x="40" y="494" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif">BRFSS 2023</text>
+        <text x="260" y="494" fill="#bfc0c0" font-size="11" font-family="'Geist Mono', monospace">52.318</text>
+        <text x="420" y="494" font-size="11" font-family="'Geist Mono', monospace"><tspan fill="#949eb2">0,817</tspan><tspan fill="#949eb2"> → </tspan><tspan fill="#f5f5f5">0,818</tspan></text>
+        <text x="640" y="494" font-size="11" font-family="'Geist Mono', monospace"><tspan fill="#949eb2">0,224</tspan><tspan fill="#949eb2"> → </tspan><tspan fill="#f08a59">0,004</tspan></text>
+
+        <text x="40" y="518" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif">NHANES</text>
+        <text x="260" y="518" fill="#bfc0c0" font-size="11" font-family="'Geist Mono', monospace">4.014</text>
+        <text x="420" y="518" font-size="11" font-family="'Geist Mono', monospace"><tspan fill="#949eb2">0,824</tspan><tspan fill="#949eb2"> → </tspan><tspan fill="#f5f5f5">0,830</tspan></text>
+        <text x="640" y="518" font-size="11" font-family="'Geist Mono', monospace"><tspan fill="#949eb2">0,092</tspan><tspan fill="#949eb2"> → </tspan><tspan fill="#f08a59">0,009</tspan></text>
+
+        <!-- note -->
+        <line x1="40" y1="544" x2="960" y2="544" stroke="rgba(245,245,245,0.10)" stroke-width="0.8"/>
+        <text x="40" y="568" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">VÌ SAO HIỆU CHỈNH</text>
+        <text x="180" y="568" fill="#bfc0c0" font-size="13" font-style="italic" font-family="'Noto Serif', serif">AUC gần như giữ nguyên, nhưng xác suất sát tỉ lệ thật hơn nhiều: ngưỡng 0,30 (gấp đôi tỉ lệ nền 14%)</text>
+        <text x="180" y="588" fill="#bfc0c0" font-size="13" font-style="italic" font-family="'Noto Serif', serif">giờ đọc được đúng như một xác suất. AUC của MLP cũ trên BRFSS 2015 là con số lạc quan (chia tập khác).</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

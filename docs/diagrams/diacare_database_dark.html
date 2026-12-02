@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DiaCare-MAS · Cơ sở dữ liệu</title>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:  #141417;
+      --color-ink:    #f5f5f5;
+      --color-muted:  #bfc0c0;
+      --color-accent: #f08a59;
+      --font-sans:    'Geist', system-ui, sans-serif;
+      --font-serif:   'Noto Serif', serif;
+      --font-mono:    'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink);
+           min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em;
+               text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400;
+         letter-spacing: -0.02em; line-height: 1.15; color: var(--color-ink); margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 1000px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">ER · DiaCare-MAS · 7/8 · src/diacare/db.py</p>
+    <h1>Cơ sở dữ liệu: 20 bảng quanh một hồ sơ bệnh nhân</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 36 1000 574" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="diacare-database-dark-title diacare-database-dark-desc">
+        <title id="diacare-database-dark-title">DiaCare-MAS · Cơ sở dữ liệu</title>
+        <desc id="diacare-database-dark-desc">Hai mươi bảng SQLite gom thành năm nhóm. Bảng patients ở giữa, thuộc một tài khoản users. Mỗi bệnh nhân có nhiều phiên hội thoại (sessions, messages, runs, summaries), nhiều dòng theo dõi sức khoẻ (readings, labs, meals, targets, appointments, doctor_questions, memories) và nhiều dòng học tăng cường (rl_events, coach_events, checkins cùng hai bảng mô hình). rl_events nối với phiên qua session_id. Hai bảng quản trị access_log và page_views chỉ lưu metadata và bị xoá sau 30 ngày.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bfc0c0"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#f08a59"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#739fdf"/></marker>
+        </defs>
+        <rect x="0" y="36" width="1000" height="574" fill="#141417"/>
+
+        <!-- groups -->
+        <rect x="380" y="72" width="240" height="124" rx="8" fill="#18191d" stroke="rgba(245,245,245,0.25)" stroke-width="1"/>
+        <text x="392" y="90" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">TÀI KHOẢN</text>
+        <rect x="40" y="72" width="280" height="216" rx="8" fill="#18191d" stroke="rgba(245,245,245,0.25)" stroke-width="1"/>
+        <text x="52" y="90" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">HỘI THOẠI</text>
+        <rect x="680" y="72" width="280" height="354" rx="8" fill="#18191d" stroke="rgba(245,245,245,0.25)" stroke-width="1"/>
+        <text x="692" y="90" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">THEO DÕI SỨC KHOẺ</text>
+        <rect x="380" y="260" width="240" height="262" rx="8" fill="#18191d" stroke="rgba(245,245,245,0.25)" stroke-width="1"/>
+        <text x="392" y="278" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">HỌC TĂNG CƯỜNG</text>
+        <rect x="40" y="340" width="280" height="124" rx="8" fill="#18191d" stroke="rgba(245,245,245,0.25)" stroke-width="1"/>
+        <text x="52" y="358" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">QUẢN TRỊ · XOÁ SAU 30 NGÀY</text>
+
+        <!-- relations -->
+        <line x1="380" y1="165" x2="322" y2="165" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="335" y="147" width="30" height="12" rx="2" fill="#141417"/>
+        <text x="350" y="156" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">1 : N</text>
+        <line x1="620" y1="165" x2="678" y2="165" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="635" y="147" width="30" height="12" rx="2" fill="#141417"/>
+        <text x="650" y="156" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">1 : N</text>
+        <line x1="500" y1="196" x2="500" y2="258" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="508" y="221" width="30" height="12" rx="2" fill="#141417"/>
+        <text x="523" y="230" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">1 : N</text>
+        <path d="M 260,288 V 299 Q 260,307 268,307 H 378" fill="none" stroke="#bfc0c0" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="293" y="313" width="60" height="12" rx="2" fill="#141417"/>
+        <text x="323" y="322" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">SESSION_ID</text>
+
+        <!-- A: accounts -->
+        <rect x="392" y="100" width="216" height="38" rx="4" fill="#1f2026" stroke="rgba(245,245,245,0.35)" stroke-width="1"/>
+        <text x="404" y="116" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif">users</text>
+        <text x="404" y="130" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace">email UNIQUE · password_hash</text>
+        <rect x="392" y="146" width="216" height="38" rx="4" fill="#1f2026"/>
+        <rect x="392" y="146" width="216" height="38" rx="4" fill="rgba(240,138,89,0.12)" stroke="#f08a59" stroke-width="1.2"/>
+        <text x="404" y="162" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif">patients</text>
+        <text x="404" y="176" fill="#f08a59" font-size="9" font-family="'Geist Mono', monospace">profile_json · user_id</text>
+
+        <!-- B: conversation -->
+        <rect x="52" y="100" width="256" height="38" rx="4" fill="#1f2026" stroke="rgba(245,245,245,0.35)" stroke-width="1"/>
+        <text x="64" y="116" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif">sessions</text>
+        <text x="64" y="130" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace">patient_id · created_at</text>
+        <rect x="52" y="146" width="256" height="38" rx="4" fill="#1f2026" stroke="rgba(245,245,245,0.35)" stroke-width="1"/>
+        <text x="64" y="162" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif">messages</text>
+        <text x="64" y="176" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace">session_id · role · content</text>
+        <rect x="52" y="192" width="256" height="38" rx="4" fill="#1f2026" stroke="rgba(245,245,245,0.35)" stroke-width="1"/>
+        <text x="64" y="208" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif">runs</text>
+        <text x="64" y="222" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace">risk · flags · sources · trace_json</text>
+        <rect x="52" y="238" width="256" height="38" rx="4" fill="#1f2026" stroke="rgba(245,245,245,0.35)" stroke-width="1"/>
+        <text x="64" y="254" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif">summaries</text>
+        <text x="64" y="268" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace">tóm tắt lịch sử dài</text>
+
+        <!-- C: health -->
+        <rect x="692" y="100" width="256" height="38" rx="4" fill="#1f2026" stroke="rgba(245,245,245,0.35)" stroke-width="1"/>
+        <text x="704" y="116" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif">readings</text>
+        <text x="704" y="130" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace">kind · value · measured_at</text>
+        <rect x="692" y="146" width="256" height="38" rx="4" fill="#1f2026" stroke="rgba(245,245,245,0.35)" stroke-width="1"/>
+        <text x="704" y="162" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif">labs</text>
+        <text x="704" y="176" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace">test · value · unit</text>
+        <rect x="692" y="192" width="256" height="38" rx="4" fill="#1f2026" stroke="rgba(245,245,245,0.35)" stroke-width="1"/>
+        <text x="704" y="208" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif">meals</text>
+        <text x="704" y="222" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace">carb_g · khoảng thấp–cao · kcal</text>
+        <rect x="692" y="238" width="256" height="38" rx="4" fill="#1f2026" stroke="rgba(245,245,245,0.35)" stroke-width="1"/>
+        <text x="704" y="254" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif">targets</text>
+        <text x="704" y="268" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace">ngưỡng trước / sau ăn</text>
+        <rect x="692" y="284" width="256" height="38" rx="4" fill="#1f2026" stroke="rgba(245,245,245,0.35)" stroke-width="1"/>
+        <text x="704" y="300" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif">appointments</text>
+        <text x="704" y="314" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace">lịch tái khám</text>
+        <rect x="692" y="330" width="256" height="38" rx="4" fill="#1f2026" stroke="rgba(245,245,245,0.35)" stroke-width="1"/>
+        <text x="704" y="346" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif">doctor_questions</text>
+        <text x="704" y="360" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace">câu định hỏi bác sĩ</text>
+        <rect x="692" y="376" width="256" height="38" rx="4" fill="#1f2026" stroke="rgba(245,245,245,0.35)" stroke-width="1"/>
+        <text x="704" y="392" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif">memories</text>
+        <text x="704" y="406" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace">trí nhớ dài hạn · dị ứng</text>
+
+        <!-- D: reinforcement learning -->
+        <rect x="392" y="288" width="216" height="38" rx="4" fill="#1f2026" stroke="rgba(245,245,245,0.35)" stroke-width="1"/>
+        <text x="404" y="304" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif">rl_events</text>
+        <text x="404" y="318" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace">state · action · reward</text>
+        <rect x="392" y="334" width="216" height="38" rx="4" fill="#1f2026" stroke="rgba(245,245,245,0.35)" stroke-width="1"/>
+        <text x="404" y="350" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif">rl_model</text>
+        <text x="404" y="364" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace">chính sách · đúng 1 dòng</text>
+        <rect x="392" y="380" width="216" height="38" rx="4" fill="#1f2026" stroke="rgba(245,245,245,0.35)" stroke-width="1"/>
+        <text x="404" y="396" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif">coach_events</text>
+        <text x="404" y="410" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace">một bệnh nhân, một ngày</text>
+        <rect x="392" y="426" width="216" height="38" rx="4" fill="#1f2026" stroke="rgba(245,245,245,0.35)" stroke-width="1"/>
+        <text x="404" y="442" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif">coach_model</text>
+        <text x="404" y="456" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace">chính sách coach · 1 dòng</text>
+        <rect x="392" y="472" width="216" height="38" rx="4" fill="#1f2026" stroke="rgba(245,245,245,0.35)" stroke-width="1"/>
+        <text x="404" y="488" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif">checkins</text>
+        <text x="404" y="502" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace">chủ đề hỏi thăm mỗi ngày</text>
+
+        <!-- E: admin -->
+        <rect x="52" y="368" width="256" height="38" rx="4" fill="#1f2026" stroke="rgba(245,245,245,0.35)" stroke-width="1"/>
+        <text x="64" y="384" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif">access_log</text>
+        <text x="64" y="398" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace">route · status · ms · user_id</text>
+        <rect x="52" y="414" width="256" height="38" rx="4" fill="#1f2026" stroke="rgba(245,245,245,0.35)" stroke-width="1"/>
+        <text x="64" y="430" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif">page_views</text>
+        <text x="64" y="444" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace">page · total_ms · slowest_api</text>
+
+        <!-- note -->
+        <line x1="40" y1="548" x2="960" y2="548" stroke="rgba(245,245,245,0.10)" stroke-width="0.8"/>
+        <text x="40" y="572" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">MÃ HOÁ</text>
+        <text x="148" y="572" fill="#bfc0c0" font-size="13" font-style="italic" font-family="'Noto Serif', serif">Cột chữ về sức khoẻ (hồ sơ, hội thoại, trí nhớ) được mã hoá Fernet trước khi ghi xuống tệp;</text>
+        <text x="148" y="592" fill="#bfc0c0" font-size="13" font-style="italic" font-family="'Noto Serif', serif">số đo giữ dạng số để còn sắp xếp và tính thống kê.</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DiaCare-MAS · Calo Khay từ ảnh ra calo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:  #141417;
+      --color-ink:    #f5f5f5;
+      --color-muted:  #bfc0c0;
+      --color-accent: #f08a59;
+      --font-sans:    'Geist', system-ui, sans-serif;
+      --font-serif:   'Noto Serif', serif;
+      --font-mono:    'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink);
+           min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em;
+               text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400;
+         letter-spacing: -0.02em; line-height: 1.15; color: var(--color-ink); margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 1000px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Data flow · DiaCare-MAS · 5/8 · 127.0.0.1:8010/api/scan</p>
+    <h1>Calo Khay: từ ảnh khay cơm ra số calo</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 56 1000 444" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="diacare-calokhay-dark-title diacare-calokhay-dark-desc">
+        <title id="diacare-calokhay-dark-title">DiaCare-MAS · Calo Khay từ ảnh ra calo</title>
+        <desc id="diacare-calokhay-dark-desc">Ảnh khay cơm qua YOLO26s-seg lấy mask từng món, DINOv2 phân loại lại từng vùng và gắn cờ cần xác nhận; YOLOE tìm đĩa để lấy diện tích làm thước đo; gram mỗi món tính từ tỉ lệ diện tích món trên đĩa, cơm lấy khẩu phần trung bình hoặc độ cao từ Depth-Anything-V2; calo bằng gram nhân kcal trên 100 g. Trên tập test 36 ảnh, DINOv2 nâng vùng nhận đúng từ 69 lên 76 phần trăm và giảm sai số kcal cả khay từ 124 xuống 112.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bfc0c0"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#f08a59"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#739fdf"/></marker>
+        </defs>
+        <rect x="0" y="56" width="1000" height="444" fill="#141417"/>
+
+        <!-- arrows -->
+        <line x1="170" y1="126" x2="218" y2="126" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="370" y1="126" x2="418" y2="126" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="378" y="108" width="32" height="12" rx="2" fill="#141417"/>
+        <text x="394" y="117" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">MASK</text>
+        <line x1="570" y1="126" x2="618" y2="126" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="580" y="108" width="28" height="12" rx="2" fill="#141417"/>
+        <text x="594" y="117" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">MÓN</text>
+        <line x1="790" y1="126" x2="828" y2="126" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="793" y="108" width="32" height="12" rx="2" fill="#141417"/>
+        <text x="809" y="117" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">GRAM</text>
+
+        <path d="M 105,156 V 250 Q 105,258 113,258 H 418" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="111" y="197" width="52" height="12" rx="2" fill="#141417"/>
+        <text x="137" y="206" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">CÙNG ẢNH</text>
+        <path d="M 570,258 H 668 Q 676,258 676,250 V 158" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="581" y="240" width="78" height="12" rx="2" fill="#141417"/>
+        <text x="620" y="249" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">DIỆN TÍCH ĐĨA</text>
+        <path d="M 820,258 H 742 Q 734,258 734,250 V 158" fill="none" stroke="#bfc0c0" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="760" y="240" width="42" height="12" rx="2" fill="#141417"/>
+        <text x="781" y="249" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">ĐỘ CAO</text>
+
+        <!-- nodes -->
+        <rect x="40" y="96" width="130" height="60" rx="6" fill="#1f2026" stroke="#949eb2" stroke-width="1"/>
+        <text x="105" y="122" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Ảnh khay cơm</text>
+        <text x="105" y="138" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">chụp từ trên xuống</text>
+
+        <rect x="220" y="96" width="150" height="60" rx="6" fill="#1f2026" stroke="rgba(245,245,245,0.60)" stroke-width="1"/>
+        <text x="295" y="122" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">YOLO26s-seg</text>
+        <text x="295" y="138" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">mask món · conf ≥ 0,1</text>
+
+        <rect x="420" y="96" width="150" height="60" rx="6" fill="#1f2026"/>
+        <rect x="420" y="96" width="150" height="60" rx="6" fill="rgba(240,138,89,0.12)" stroke="#f08a59" stroke-width="1.2"/>
+        <text x="495" y="117" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">DINOv2-base</text>
+        <text x="495" y="133" fill="#f08a59" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">phân loại lại vùng</text>
+        <text x="495" y="146" fill="#f08a59" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">&lt; 0,75 → cần xác nhận</text>
+
+        <rect x="620" y="96" width="170" height="60" rx="6" fill="#1f2026" stroke="rgba(245,245,245,0.60)" stroke-width="1"/>
+        <text x="705" y="117" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Gram từng món</text>
+        <text x="705" y="133" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">a + b·log(món / đĩa)</text>
+        <text x="705" y="146" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">cơm ≈ 228 g</text>
+
+        <rect x="830" y="96" width="130" height="60" rx="6" fill="#1f2026"/>
+        <rect x="830" y="96" width="130" height="60" rx="6" fill="rgba(240,138,89,0.12)" stroke="#f08a59" stroke-width="1.2"/>
+        <text x="895" y="122" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Tổng kcal</text>
+        <text x="895" y="138" fill="#f08a59" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">gram × kcal/100 g</text>
+
+        <rect x="420" y="232" width="150" height="52" rx="6" fill="#1f2026" stroke="rgba(245,245,245,0.60)" stroke-width="1"/>
+        <text x="495" y="254" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">YOLOE "plate"</text>
+        <text x="495" y="269" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">đĩa bị cắt → fit elip</text>
+
+        <rect x="820" y="232" width="140" height="52" rx="6" fill="#1f2026" stroke="rgba(245,245,245,0.40)" stroke-width="1" stroke-dasharray="5,4"/>
+        <text x="890" y="254" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Depth-Anything-V2</text>
+        <text x="890" y="269" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">cơm · tùy chọn</text>
+
+        <!-- results -->
+        <line x1="40" y1="320" x2="960" y2="320" stroke="rgba(245,245,245,0.10)" stroke-width="0.8"/>
+        <text x="40" y="344" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">TẬP TEST KHOÁ · 36 ẢNH · 10 KHAY · CHỈ YOLO → THÊM DINOV2</text>
+
+        <text x="40" y="374" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">VÙNG MÓN NHẬN ĐÚNG</text>
+        <text x="40" y="402" font-size="22" font-weight="600" font-family="'Geist', sans-serif"><tspan fill="#949eb2">69%</tspan><tspan fill="#949eb2" font-size="16"> → </tspan><tspan fill="#f5f5f5">76%</tspan></text>
+        <text x="40" y="420" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace">263 → 289 trên 382 vùng</text>
+
+        <text x="270" y="374" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">F1 DANH SÁCH MÓN</text>
+        <text x="270" y="402" font-size="22" font-weight="600" font-family="'Geist', sans-serif"><tspan fill="#949eb2">80,0%</tspan><tspan fill="#949eb2" font-size="16"> → </tspan><tspan fill="#f5f5f5">87,7%</tspan></text>
+        <text x="270" y="420" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace">món "ma" 39 → 26</text>
+
+        <text x="500" y="374" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">MÓN SAI KHÔNG GẮN CỜ</text>
+        <text x="500" y="402" font-size="22" font-weight="600" font-family="'Geist', sans-serif"><tspan fill="#949eb2">27</tspan><tspan fill="#949eb2" font-size="16"> → </tspan><tspan fill="#f5f5f5">11</tspan></text>
+        <text x="500" y="420" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace">lỗi lọt qua mà không báo</text>
+
+        <text x="730" y="374" fill="#949eb2" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">SAI SỐ KCAL CẢ KHAY</text>
+        <text x="730" y="402" font-size="22" font-weight="600" font-family="'Geist', sans-serif"><tspan fill="#949eb2">124</tspan><tspan fill="#949eb2" font-size="16"> → </tspan><tspan fill="#f5f5f5">112</tspan><tspan fill="#bfc0c0" font-size="12" font-weight="400"> kcal</tspan></text>
+        <text x="730" y="420" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', monospace">MAE · bật độ sâu: 101</text>
+
+        <!-- note -->
+        <line x1="40" y1="448" x2="960" y2="448" stroke="rgba(245,245,245,0.10)" stroke-width="0.8"/>
+        <text x="40" y="474" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">GRAM</text>
+        <text x="148" y="474" fill="#bfc0c0" font-size="13" font-style="italic" font-family="'Noto Serif', serif">DINOv2 giúp nhận đúng món; sai số gram mỗi món gần như không đổi (25,6 g; mốc khẩu phần TB: 36,0 g).</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
