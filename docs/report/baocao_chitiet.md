@@ -127,9 +127,11 @@ Với một người đã chẩn đoán và đã ghi nhật ký, bước 4 đưa
 
 Toàn bộ các bước được ghi vào vết thực thi và lưu trong cơ sở dữ liệu. Nếu người dùng hỏi tiếp "Tôi bị béo phì và huyết áp cao, có dễ bị tiểu đường không?", bước Graph nhận ra hai yếu tố `OBESITY` và `HIGH_BP` và thêm một khối tri thức khoảng 210 token vào ngữ cảnh; bước RL không còn bị mặt nạ an toàn nên chọn theo chính sách đã học. Dưới câu trả lời, người dùng có thể bấm 👍/👎 cho trọng tâm mà RL đã chọn.
 
+![Đường đi của một câu hỏi gửi từ web. Bốn agent chỉ đọc chạy song song; chỉ Advisor gọi Ollama, và từng đoạn chữ được đẩy dần lên trình duyệt qua SSE sau khi qua lọc an toàn. Thời gian bên phải đo trên 40 câu với `qwen2.5:3b` (1/12/2026): các agent xong sau 0,13 s, chữ đầu tiên hiện sau 0,44 s, cả lượt 2,88 s.](figs/d_sequence.png){width=100%}
+
 ## 2.4. Các lớp triển khai
 
-![Các lớp triển khai. Web Next.js gọi dịch vụ API qua HTTP kèm token; Streamlit gọi thẳng Orchestrator trong cùng tiến trình. Nhận dạng giọng nói và nhật ký là các endpoint của API, không phải agent trong pipeline.](figs/c8_trien_khai.png){width=100%}
+![Các lớp triển khai. Trình duyệt mở web Next.js (cổng 3000) hoặc Streamlit (cổng 8501). Next.js gọi dịch vụ API FastAPI (cổng 8000) qua REST và SSE; Streamlit chạy Orchestrator trong cùng tiến trình. Chỉ Orchestrator gọi Ollama; Calo Khay là dịch vụ riêng, chỉ được gọi khi quét ảnh bữa ăn.](figs/d_architecture.png){width=100%}
 
 Pipeline mười một agent ở trên chỉ là phần lõi. Bao quanh nó có ba lớp:
 
@@ -240,6 +242,8 @@ Ba bộ đầu được ánh xạ về đúng 21 chỉ số của BRFSS 2015, đ
 
 NHANES có thêm **nhãn xét nghiệm**: tự khai, hoặc HbA1c ≥ 6,5%, hoặc đường huyết đói ≥ 126 mg/dL. Nhãn này chỉ dùng để đánh giá, không bao giờ là đặc trưng: một mô hình dùng HbA1c để đoán nhãn định nghĩa bằng HbA1c sẽ đúng gần tuyệt đối mà không có nghĩa gì. Theo nhãn này, 18,7% người lớn NHANES có tiểu đường, và **23% trong số đó chưa từng được chẩn đoán**.
 
+![Huấn luyện Predictor: ba nguồn gộp về 21 chỉ số kèm cờ thiếu, mỗi nguồn chia 70/10/20, so bốn mô hình, chọn HistGradientBoosting rồi hiệu chỉnh isotonic. Bảng dưới so với MLP cũ chỉ học BRFSS 2015: AUC gần như giữ nguyên, sai lệch xác suất (ECE) giảm mạnh.](figs/d_predictor.png){width=100%}
+
 ### Huấn luyện và đánh giá
 
 Mỗi nguồn chia phân tầng 70% huấn luyện / 10% hiệu chỉnh / 20% kiểm tra (hạt giống 42). Giá trị điền thiếu và bộ chuẩn hoá chỉ học trên phần huấn luyện. Bốn mô hình được so trên cùng các tập kiểm tra:
@@ -313,6 +317,8 @@ Recall giảm vì nhiều tài liệu gần nhau cạnh tranh cho cùng câu h�
 ## 3.7. Graph: đồ thị tri thức
 
 Tệp `kg.py`. Kho tài liệu ở mục 3.6 chỉ là các đoạn văn: Retriever tìm được đoạn gần câu hỏi, nhưng hệ không biết đoạn đó khẳng định điều gì, về yếu tố nào, và khẳng định ấy có được dữ liệu ủng hộ không. Đồ thị tri thức lưu tri thức thành nút và cạnh có kiểu, mỗi cạnh ghi rõ nguồn, nên hệ đem được các nguồn ra đối chiếu với nhau.
+
+![Ghép đồ thị tri thức với truy hồi tài liệu. Chỉ mục vector và đồ thị được dựng một lần khi khởi động. Mỗi lượt, Retriever lấy 4 đoạn tài liệu có điểm từ 0,2, Graph agent lấy tối đa 3 yếu tố, và Context đặt khối tri thức (tối đa 300 token) trước tài liệu.](figs/d_kg_rag.png){width=100%}
 
 ### Cấu trúc
 
@@ -581,6 +587,8 @@ Danh sách cờ:
 
 **Lọc khi stream.** Lớp `SafeStream` gom các đoạn chữ của mô hình cho tới dấu kết thúc câu, kiểm tra cả câu, và chỉ đẩy lên giao diện những câu an toàn. Gặp câu nguy hiểm thì bỏ qua câu đó và hiện tiếp các câu sau, có áp lớp lọc hẹp như trên để câu không hiện thoáng qua rồi mất. Câu trả lời cuối vẫn do Rules quyết định, nên streaming không làm thay đổi kết luận an toàn nào.
 
+![Năm lớp an toàn quanh một câu trả lời, theo thứ tự trong một lượt. Phạm vi và Guard chạy trước khi gọi mô hình; SafeStream lọc khi chữ hiện dần; Critic chỉ đo và gắn cờ; Rules là lớp chính, sửa câu trả lời cuối.](figs/d_safety.png){width=100%}
+
 ## 3.13. Journal: nhật ký tự theo dõi
 
 Tệp `journal.py` (thống kê, cảnh báo, nhắc nhở và `JournalAgent`), `visit_report.py` (bản tóm tắt PDF).
@@ -697,6 +705,8 @@ Câu trả lời của người dùng đi đúng **một** trong bốn đường
 
 Tệp `meal_scan.py` (agent) và `src/meal_ui.py` (trang **Bữa ăn**). Người dùng tải hoặc chụp ảnh khay cơm; agent gửi ảnh cho dịch vụ **Calo Khay** qua HTTP (`POST /api/scan`). Calo Khay là đồ án Xử lý ảnh số của nhóm: YOLO26s-seg đã tinh chỉnh khoanh vùng 44 món căng tin, DINOv2 phân loại lại từng vùng, YOLOE tìm đĩa, và gram mỗi món ước lượng theo diện tích món so với đĩa (sai số khoảng ±30% mỗi món). Calo Khay cần torch, ultralytics và transformers nên chạy như **một dịch vụ riêng** trong môi trường của nó (`chay_calo_khay.bat`, cổng 8010, SQLite, chạy được không cần mạng); DiaCare chỉ gọi HTTP. Mã của nó nằm ở `services/calo_khay/` trong repo. Trên GPU RTX 3050 Ti, mỗi ảnh mất 0,4–1 giây.
 
+![Calo Khay từ ảnh ra calo. Diện tích đĩa làm thước đo để khử khoảng cách chụp; cơm lấy khẩu phần trung bình nếu không ước lượng độ sâu. Số liệu bên dưới đo trên tập test khoá 36 ảnh, 10 khay, so mô hình chỉ có YOLO với mô hình thêm DINOv2.](figs/d_calokhay.png){width=100%}
+
 **Xác nhận trước khi lưu.** Kết quả hiện thành bảng sửa được: món mô hình chưa chắc (độ tin cậy dưới 0,75, hoặc ảnh không thấy đĩa) phải được tích "Đúng món" hoặc đổi tên theo gợi ý thì mới lưu được; gram sửa được; thêm hoặc xoá món được. Trang nhắc riêng về **cơm**: khi không bật ước lượng độ sâu, Calo Khay để cơm ở mức trung bình 228 g, mà cơm thường chiếm phần lớn tinh bột của khay.
 
 **Tinh bột là một khoảng, tính bằng code.** Bảng `data/nutrition/calo_khay_carb.csv` (45 lớp) do `tools/build_carb_table.py` sinh từ cột carb của Nutrition5k `ingredients_metadata` (Thames và cộng sự, CVPR 2021; số liệu USDA FNDDS), cùng nguồn với cột kcal của Calo Khay. Script chỉ đọc số từ tệp đó; thứ duy nhất ghi tay là tỉ lệ pha trộn. Với người tiểu đường, ước **thấp** là chiều nguy hiểm, nên món mà nguồn chỉ có nguyên liệu chính (thịt kho, cá kho, gà sốt chua ngọt, giò chả có bột độn, tôm tẩm bột...) có thêm **cận trên** theo giả định ghi rõ (nước kho ngọt 10% khối lượng tính như sốt BBQ, bột độn 10% tính như tinh bột ngô...). Mục "spring rolls" của Nutrition5k chỉ 4% carb (như cuốn tươi), quá thấp cho nem rán có vỏ, nên nem rán dùng mục "egg rolls" (29%). Khoảng của một bữa:
@@ -750,6 +760,8 @@ Tệp `db.py`, chạy trên SQLite (mặc định khi chạy trên máy, test, K
 | `meals` | bữa ăn quét ảnh đã xác nhận (V4.9) | `patient_id`, `eaten_at`, `slot`, `items_json` (mã hoá), `carb_g`, `carb_low`, `carb_high`, `kcal` |
 
 Bảng `runs` là nguồn dữ liệu cho các trang Lịch sử, Thống kê và Hoạt động agent. Cột `trace_json` được thêm ở V2.2, cột `messages.rl_event_id` ở V3.2 (nối câu trả lời với quyết định RL, để chấm và để phạt lặp); khi mở một cơ sở dữ liệu cũ, hệ tự thêm các cột này bằng `ALTER TABLE`. Song song với SQLite, mỗi lượt chạy còn được ghi một dòng JSON vào `logs/runs.jsonl`. Tệp này không mã hoá, nên từ V4.9 chỉ ghi độ dài câu hỏi (`question_chars`) chứ không ghi nguyên văn; đặt `DIACARE_LOG_QUESTIONS=1` khi chạy bộ câu hỏi mẫu cần đọc lại câu hỏi.
+
+![Hai mươi bảng chia theo nhóm quanh bảng `patients`. Hai bảng quản trị `access_log` và `page_views` chỉ lưu metadata và bị xoá sau 30 ngày (mục 6.2).](figs/d_database.png){width=100%}
 
 Cột `patients.user_id` nối hồ sơ với tài khoản: một tài khoản theo dõi được nhiều người (ví dụ con theo dõi cho bố mẹ), và mọi truy vấn của API đều lọc theo tài khoản đang đăng nhập. Số đo được lưu kèm `measured_at` (thời điểm đo, người dùng ghi bù được) tách khỏi `created_at` (lúc ghi), có chỉ mục theo `(patient_id, measured_at)` để thống kê 14 ngày đọc nhanh. Khi chạy dưới API, cơ sở dữ liệu được bật chế độ WAL để nhiều request đọc trong lúc một request ghi.
 
@@ -920,6 +932,10 @@ Tệp `src/api/main.py` (ứng dụng), `src/api/security.py` (mật khẩu và 
 **Nhiều lượt tư vấn song song (V4.7).** Trước đây mọi lượt tư vấn chạy tuần tự dưới một khoá chung của cả dịch vụ: người thứ hai phải chờ người thứ nhất xong. Bỏ khoá đó cần sửa hai chỗ dùng chung giữa các luồng: đối tượng mô hình ngôn ngữ ghi số token của lượt vừa gọi vào `last_usage`, và `compress_history.last_mode` là thuộc tính của hàm; cả hai giờ được lưu riêng cho từng luồng (`threading.local`). Số lượt chạy cùng lúc giới hạn bằng semaphore `DIACARE_CHAT_CONCURRENCY` (mặc định 4); hết suất thì chờ tối đa 120 giây rồi trả 503. Hai lượt trong cùng một phiên vẫn chạy lần lượt để lượt sau thấy đủ lịch sử. Phản hồi 👍/👎 đọc-sửa-ghi mô hình RL dưới khoá `rl-model`: advisory lock của PostgreSQL (đúng cả khi chạy nhiều tiến trình) hoặc khoá trong tiến trình với SQLite. Test kiểm chứng bằng một LLM giả có barrier hai bên: barrier chỉ qua được khi hai lượt thật sự cùng ở trong LLM; khi chỉ cho 1 lượt chạy cùng lúc (tương đương khoá chung cũ) test này thất bại.
 
 **Chống lạm dụng (V4.7).** Đăng nhập sai 5 lần cho một email hoặc 30 lần từ một IP trong 15 phút thì trả 429 kèm `Retry-After`, như nhau dù email có tài khoản hay không, kiểm tra trước khi băm scrypt; mỗi IP tạo tối đa 20 tài khoản mỗi giờ. Không khoá cứng tài khoản vì kẻ xấu có thể dùng việc đó để khoá người khác. Tệp xét nghiệm tải lên: PDF tối đa 10 trang; ảnh tối đa 50 triệu điểm ảnh, kiểm tra kích thước từ phần đầu tệp trước khi giải nén (một PNG 20000×20000 chỉ vài KB nhưng giải nén ra 400 triệu điểm ảnh); trang PDF scan kết xuất tối đa 12 triệu điểm ảnh (một trang khai báo khổ 200 inch ở 200 dpi ra ảnh 40000×40000). Vượt giới hạn trả 413.
+
+**Trang quản trị.** Mọi request đi qua một middleware ghi metadata (thời điểm, route, mã trạng thái, thời gian xử lý, tài khoản và hồ sơ được mở) vào hàng đợi; một luồng nền ghi theo lô vào bảng `access_log`, nên request không phải chờ ghi. Trang web gửi thêm thời gian mở từng trang vào `page_views`, còn thời gian từng agent đã có trong `runs`. Các endpoint `/admin/*` tổng hợp p50, p95 và lý do chậm; chỉ tài khoản có email trong biến `DIACARE_ADMIN_EMAILS` xem được, tài khoản khác nhận 403. Hệ không ghi câu hỏi, số đo, tên hồ sơ hay mật khẩu, và dữ liệu quá 30 ngày bị xoá.
+
+![Trang quản trị: middleware ghi metadata vào hàng đợi, luồng nền ghi theo lô vào cơ sở dữ liệu; API `/admin/*` kiểm quyền rồi mới trả số liệu cho trang `/admin`.](figs/d_admin.png){width=100%}
 
 ## 6.3. Chạy trên Kaggle
 

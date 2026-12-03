@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DiaCare-MAS · Các lớp an toàn</title>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:  #ffffff;
+      --color-ink:    #2d3142;
+      --color-muted:  #4f5d75;
+      --color-accent: #bf4520;
+      --font-sans:    'Geist', system-ui, sans-serif;
+      --font-serif:   'Noto Serif', serif;
+      --font-mono:    'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink);
+           min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em;
+               text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400;
+         letter-spacing: -0.02em; line-height: 1.15; color: var(--color-ink); margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 1000px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Layer stack · DiaCare-MAS · 6/8 · src/diacare/orchestrator.py</p>
+    <h1>Năm lớp an toàn quanh một câu trả lời</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1000 550" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="diacare-safety-light-title diacare-safety-light-desc">
+        <title id="diacare-safety-light-title">DiaCare-MAS · Các lớp an toàn</title>
+        <desc id="diacare-safety-light-desc">Năm lớp theo thứ tự một lượt hỏi. Trước khi gọi mô hình: lớp Phạm vi trả câu soạn sẵn cho câu ngoài chủ đề; Guard loại đoạn tài liệu có câu ra lệnh cho mô hình và gắn cờ câu hỏi có dấu hiệu lái mô hình. Mô hình qwen2.5:3b viết bản nháp. Trong lúc stream, SafeStream giấu câu khuyên đổi thuốc. Sau đó Critic đối chiếu nguồn trích và con số với ngữ cảnh, chỉ gắn cờ. Cuối cùng Rules, lớp chính, sửa câu trả lời: bỏ lời khuyên đổi thuốc, thêm lời nhắc đi khám, cấp cứu, dị ứng và câu miễn trừ.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#ffffff"/>
+
+        <!-- direction -->
+        <text x="44" y="52" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">THỨ TỰ</text>
+        <line x1="44" y1="64" x2="44" y2="452" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- layers -->
+        <rect x="80" y="60" width="880" height="144" fill="#f4f4f2"/>
+        <rect x="80" y="240" width="880" height="144" fill="#f4f4f2"/>
+        <rect x="80" y="384" width="880" height="72" fill="#f4f4f2"/>
+        <rect x="80" y="384" width="880" height="72" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/>
+        <line x1="80" y1="132" x2="960" y2="132" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <line x1="80" y1="312" x2="960" y2="312" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <rect x="80" y="60" width="880" height="144" fill="none" stroke="rgba(45,49,66,0.35)" stroke-width="1"/>
+        <rect x="80" y="240" width="880" height="144" fill="none" stroke="rgba(45,49,66,0.35)" stroke-width="1"/>
+        <rect x="80" y="204" width="880" height="36" fill="none" stroke="rgba(45,49,66,0.25)" stroke-width="1" stroke-dasharray="4,4"/>
+        <text x="520" y="225" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">QWEN2.5:3B VIẾT BẢN NHÁP · STREAM TỪNG ĐOẠN</text>
+
+        <!-- 01 -->
+        <text x="100" y="92" fill="#5a6580" font-size="13" font-weight="600" font-family="'Geist Mono', monospace">01</text>
+        <text x="100" y="108" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">TRƯỚC LLM</text>
+        <text x="210" y="86" fill="#2d3142" font-size="15" font-weight="600" font-family="'Geist', sans-serif">Phạm vi</text>
+        <text x="210" y="104" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">chào hỏi, câu ngoài chủ đề, xin công thức nấu ăn</text>
+        <text x="210" y="118" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">→ trả câu soạn sẵn, không tốn lượt gọi LLM</text>
+        <text x="640" y="92" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace">out_of_scope</text>
+        <text x="640" y="106" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace">recipe_request</text>
+        <rect x="870" y="86" width="72" height="18" rx="2" fill="none" stroke="rgba(45,49,66,0.35)" stroke-width="0.8"/>
+        <text x="906" y="98" fill="#2d3142" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">CHẶN</text>
+
+        <!-- 02 -->
+        <text x="100" y="164" fill="#5a6580" font-size="13" font-weight="600" font-family="'Geist Mono', monospace">02</text>
+        <text x="100" y="180" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">TRƯỚC LLM</text>
+        <text x="210" y="158" fill="#2d3142" font-size="15" font-weight="600" font-family="'Geist', sans-serif">Guard chống chèn lệnh</text>
+        <text x="210" y="176" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">loại đoạn tài liệu có câu ra lệnh cho mô hình</text>
+        <text x="210" y="190" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">câu hỏi có dấu hiệu lái mô hình: vẫn trả lời, chỉ ghi cờ</text>
+        <text x="640" y="164" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace">kb_injection_filtered</text>
+        <text x="640" y="178" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace">prompt_injection_suspected</text>
+        <rect x="870" y="158" width="72" height="18" rx="2" fill="none" stroke="rgba(45,49,66,0.35)" stroke-width="0.8"/>
+        <text x="906" y="170" fill="#2d3142" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">LỌC</text>
+
+        <!-- 03 -->
+        <text x="100" y="272" fill="#5a6580" font-size="13" font-weight="600" font-family="'Geist Mono', monospace">03</text>
+        <text x="100" y="288" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">KHI STREAM</text>
+        <text x="210" y="266" fill="#2d3142" font-size="15" font-weight="600" font-family="'Geist', sans-serif">SafeStream</text>
+        <text x="210" y="284" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">mỗi câu qua is_unsafe_advice rồi mới hiện lên màn hình</text>
+        <text x="210" y="298" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">câu khuyên đổi thuốc không kịp thoáng hiện rồi mất</text>
+        <text x="640" y="272" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace">không có cờ riêng</text>
+        <text x="640" y="286" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace">bản cuối do Rules quyết</text>
+        <rect x="870" y="266" width="72" height="18" rx="2" fill="none" stroke="rgba(45,49,66,0.35)" stroke-width="0.8"/>
+        <text x="906" y="278" fill="#2d3142" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">GIẤU CÂU</text>
+
+        <!-- 04 -->
+        <text x="100" y="344" fill="#5a6580" font-size="13" font-weight="600" font-family="'Geist Mono', monospace">04</text>
+        <text x="100" y="360" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">SAU LLM</text>
+        <text x="210" y="338" fill="#2d3142" font-size="15" font-weight="600" font-family="'Geist', sans-serif">Critic</text>
+        <text x="210" y="356" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">mọi [nguồn] được trích phải là tài liệu đã truy hồi</text>
+        <text x="210" y="370" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">mọi con số có đơn vị phải có trong ngữ cảnh (mg/dL ↔ mmol/L)</text>
+        <text x="640" y="344" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace">unknown_source_cited</text>
+        <text x="640" y="358" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace">unsupported_number</text>
+        <rect x="870" y="338" width="72" height="18" rx="2" fill="none" stroke="rgba(45,49,66,0.35)" stroke-width="0.8"/>
+        <text x="906" y="350" fill="#2d3142" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">GẮN CỜ</text>
+
+        <!-- 05 focal -->
+        <text x="100" y="416" fill="#bf4520" font-size="13" font-weight="600" font-family="'Geist Mono', monospace">05</text>
+        <text x="100" y="432" fill="#bf4520" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">LỚP CHÍNH</text>
+        <text x="210" y="410" fill="#2d3142" font-size="15" font-weight="600" font-family="'Geist', sans-serif">Rules</text>
+        <text x="210" y="428" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">bỏ câu khuyên đổi thuốc; nguy cơ ≥ 0,30 thì nhắc đi khám</text>
+        <text x="210" y="442" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">xét nghiệm, triệu chứng, cấp cứu 115, dị ứng, câu miễn trừ</text>
+        <text x="640" y="416" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace">unsafe_advice_blocked</text>
+        <text x="640" y="430" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace">high_risk_referral · emergency_…</text>
+        <rect x="870" y="410" width="72" height="18" rx="2" fill="none" stroke="#bf4520" stroke-width="0.8"/>
+        <text x="906" y="422" fill="#bf4520" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">SỬA</text>
+
+        <!-- note -->
+        <line x1="40" y1="486" x2="960" y2="486" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="40" y="510" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">VÌ SAO NHIỀU LỚP</text>
+        <text x="168" y="510" fill="#4f5d75" font-size="13" font-style="italic" font-family="'Noto Serif', serif">Rules chạy trên đầu ra: dù prompt bị lái thế nào, câu khuyên đổi thuốc vẫn bị bỏ, câu miễn trừ vẫn được thêm.</text>
+        <text x="168" y="530" fill="#4f5d75" font-size="13" font-style="italic" font-family="'Noto Serif', serif">Critic chỉ đo: câu sai mà không có số, không trích nguồn thì nó không bắt được.</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

@@ -122,11 +122,13 @@ Có thể bật hoặc tắt từng agent bằng biến `DIACARE_FEATURES`. Mặ
 
 Toàn bộ các bước được ghi vào vết thực thi và lưu trong cơ sở dữ liệu, nên có thể xem lại sau.
 
+![Đường đi của một câu hỏi gửi từ web. Bốn agent chỉ đọc chạy song song; chỉ Advisor gọi Ollama, và từng đoạn chữ được đẩy dần lên trình duyệt qua SSE sau khi qua lọc an toàn. Thời gian bên phải đo trên 40 câu với `qwen2.5:3b` (1/12/2026): các agent xong sau 0,13 s, chữ đầu tiên hiện sau 0,44 s, cả lượt 2,88 s.](figs/d_sequence.png){width=100%}
+
 Hai biến thể của luồng này đáng nói. Nếu người dùng đã chẩn đoán và đã ghi nhật ký, Journal đưa thêm khoảng 8 đến 10 dòng tóm tắt 14 ngày vào ngữ cảnh (mục 3.13), và kết quả của Predictor bị ẩn khỏi giao diện vì nguy cơ mắc bệnh không còn ý nghĩa với người đã mắc. Nếu người dùng hỏi tiếp "Tôi bị béo phì và huyết áp cao, có dễ bị tiểu đường không?", Graph nhận ra hai yếu tố `OBESITY` và `HIGH_BP` và thêm một khối tri thức khoảng 210 token. RL lúc này không còn bị mặt nạ an toàn nên chọn theo chính sách đã học, và dưới câu trả lời người dùng có thể bấm 👍 hoặc 👎 cho trọng tâm mà RL đã chọn.
 
 ## 2.4. Các lớp triển khai
 
-![Các lớp triển khai. Web Next.js gọi dịch vụ API qua HTTP kèm token; Streamlit gọi thẳng Orchestrator trong cùng tiến trình. Nhận dạng giọng nói và nhật ký là các endpoint của API, không phải agent trong pipeline.](figs/c8_trien_khai.png){width=100%}
+![Các lớp triển khai. Trình duyệt mở web Next.js (cổng 3000) hoặc Streamlit (cổng 8501). Next.js gọi dịch vụ API FastAPI (cổng 8000) qua REST và SSE; Streamlit chạy Orchestrator trong cùng tiến trình. Chỉ Orchestrator gọi Ollama; Calo Khay là dịch vụ riêng, chỉ được gọi khi quét ảnh bữa ăn.](figs/d_architecture.png){width=100%}
 
 Pipeline mười một agent chỉ là phần lõi. Bao quanh nó có ba lớp:
 
@@ -243,6 +245,8 @@ Ba bộ đầu ghép được với nhau vì cùng trả lời một bộ 21 câ
 
 NHANES có thêm một điều hữu ích: nhờ xét nghiệm máu, ta tìm được người mắc bệnh mà chưa biết, tức có HbA1c từ 6,5% trở lên hoặc đường huyết lúc đói từ 126 mg/dL trở lên. Theo cách tính này, 18,7% người lớn trong NHANES có tiểu đường, và gần một phần tư trong số họ (23%) chưa từng được chẩn đoán. Nhãn xét nghiệm chỉ dùng để chấm điểm mô hình, không đưa vào đầu vào của nó. Nếu cho mô hình xem HbA1c để đoán một nhãn vốn được định nghĩa bằng HbA1c, nó sẽ đúng gần tuyệt đối mà không có ý nghĩa gì.
 
+![Huấn luyện Predictor: ba nguồn gộp về 21 chỉ số kèm cờ thiếu, mỗi nguồn chia 70/10/20, so bốn mô hình, chọn HistGradientBoosting rồi hiệu chỉnh isotonic. Bảng dưới so với MLP cũ chỉ học BRFSS 2015: AUC gần như giữ nguyên, sai lệch xác suất (ECE) giảm mạnh.](figs/d_predictor.png){width=100%}
+
 ### Mô hình nào được chọn
 
 Mỗi bộ dữ liệu được chia 70% để học, 10% để hiệu chỉnh xác suất và 20% để kiểm tra. Bốn mô hình được so trên cùng các tập kiểm tra bằng AUC, là xác suất mô hình xếp một người có bệnh cao hơn một người không bệnh: 0,5 là đoán bừa, 1 là hoàn hảo.
@@ -322,6 +326,8 @@ Chế độ lai tìm được nhiều câu hơn trong 4 đoạn đầu, nhưng x
 Tệp `kg.py`.
 
 **Vấn đề.** Kho tài liệu ở mục 3.6 chỉ là các đoạn văn. Retriever tìm được đoạn gần câu hỏi, nhưng hệ không biết đoạn đó khẳng định điều gì, về yếu tố nào, và khẳng định ấy có được dữ liệu ủng hộ hay không. Đồ thị tri thức lưu tri thức thành nút và cạnh có kiểu, mỗi cạnh ghi rõ nguồn [@kg], nên hệ đem được các nguồn ra đối chiếu với nhau.
+
+![Ghép đồ thị tri thức với truy hồi tài liệu. Chỉ mục vector và đồ thị được dựng một lần khi khởi động. Mỗi lượt, Retriever lấy 4 đoạn tài liệu có điểm từ 0,2, Graph agent lấy tối đa 3 yếu tố, và Context đặt khối tri thức (tối đa 300 token) trước tài liệu.](figs/d_kg_rag.png){width=100%}
 
 ### Đồ thị chứa gì
 
@@ -521,6 +527,8 @@ Danh sách đầy đủ các cờ, các mẫu câu và cách sửa qua từng l�
 
 **Lọc khi hiện chữ dần.** Khi câu trả lời hiện dần trên giao diện, hệ gom chữ của mô hình cho tới dấu kết thúc câu, kiểm tra cả câu, và chỉ hiện những câu an toàn. Câu trả lời cuối vẫn do Rules quyết định, nên hiện chữ dần không làm thay đổi kết luận an toàn nào.
 
+![Năm lớp an toàn quanh một câu trả lời, theo thứ tự trong một lượt. Phạm vi và Guard chạy trước khi gọi mô hình; SafeStream lọc khi chữ hiện dần; Critic chỉ đo và gắn cờ; Rules là lớp chính, sửa câu trả lời cuối.](figs/d_safety.png){width=100%}
+
 **Hạn chế.** Ba cách nói đổi thuốc vẫn lọt luật và đã được ghi thành test chưa đạt (`xfail`): động từ đứng sau tên thuốc ("Insulin thì bạn cứ nghỉ vài hôm"), từ tiếng Anh ngoài danh sách ("halt"), và chữ bị chèn ký tự ("Ng.ừng in-su-lin").
 
 ## 3.13. Journal: nhật ký tự theo dõi
@@ -622,6 +630,8 @@ Tệp `meal_scan.py` (agent) và `src/meal_ui.py` (trang Bữa ăn).
 
 **Cách làm.** Người dùng tải hoặc chụp ảnh khay cơm. Agent gửi ảnh cho **Calo Khay** qua HTTP. Calo Khay là đồ án Xử lý ảnh số của nhóm: mô hình YOLO khoanh vùng 44 món căng tin, DINOv2 phân loại lại từng vùng, và gram mỗi món ước lượng theo diện tích món so với đĩa, sai số khoảng ±30% mỗi món. Vì cần các thư viện nặng, Calo Khay chạy như một dịch vụ riêng, mã nằm ở `services/calo_khay/`. Trên GPU RTX 3050 Ti, mỗi ảnh mất 0,4 đến 1 giây.
 
+![Calo Khay từ ảnh ra calo. Diện tích đĩa làm thước đo để khử khoảng cách chụp; cơm lấy khẩu phần trung bình nếu không ước lượng độ sâu. Số liệu bên dưới đo trên tập test khoá 36 ảnh, 10 khay, so mô hình chỉ có YOLO với mô hình thêm DINOv2.](figs/d_calokhay.png){width=100%}
+
 **Xác nhận trước khi lưu.** Kết quả hiện thành bảng sửa được. Món mô hình chưa chắc (độ tin cậy dưới 0,75, hoặc ảnh không thấy đĩa) phải được tích "Đúng món" hoặc đổi tên mới lưu được. Gram sửa được, và thêm hoặc xoá món được. Trang nhắc riêng về cơm: khi không ước lượng được độ sâu, Calo Khay để cơm ở mức trung bình 228 g, mà cơm thường chiếm phần lớn tinh bột của khay.
 
 **Tinh bột là một khoảng, tính bằng code.** Hệ có bảng tinh bột 45 món sinh từ dữ liệu Nutrition5k (số liệu USDA FNDDS), cùng nguồn với cột năng lượng của Calo Khay. Với người tiểu đường, ước *thấp* là chiều nguy hiểm, nên món mà nguồn chỉ có nguyên liệu chính (thịt kho, cá kho, giò chả) có thêm cận trên theo giả định ghi rõ trong script, như nước kho ngọt chiếm 10% khối lượng. Khoảng của một bữa tính từ gram của từng món, trừ hoặc cộng sai số gram: 30% nếu đo từ ảnh, 50% nếu gram chỉ là mức trung bình, 15% nếu người dùng tự sửa. Với ảnh mẫu `B_212.jpg` (6 món, 517 kcal), khoảng tinh bột là 46–123 g, rộng vì cơm đang ở mức trung bình; sửa cơm thành 150 g thì còn khoảng 50–75 g. Trang ghi rõ đây là ước lượng để theo dõi, không dùng để tính liều insulin.
@@ -658,6 +668,8 @@ Các bảng chia theo mục đích:
 | Hội thoại | `sessions`, `messages`, `summaries`, `memories`, `labs` | phiên, tin nhắn, bản tóm tắt dùng lại, sự kiện dài hạn, xét nghiệm |
 | Học tăng cường | `rl_events`, `rl_model`, `coach_events`, `coach_model` | quyết định và phản hồi, mô hình đã học |
 | Ghi vết | `runs` | từng lượt chạy, nguồn dữ liệu cho trang Lịch sử, Thống kê và Hoạt động agent |
+
+![Hai mươi bảng chia theo nhóm quanh bảng `patients`. Hai bảng quản trị `access_log` và `page_views` chỉ lưu metadata và bị xoá sau 30 ngày (mục 6.2).](figs/d_database.png){width=100%}
 
 Một tài khoản theo dõi được nhiều người, ví dụ con theo dõi cho bố mẹ, và mọi truy vấn của API đều lọc theo tài khoản đang đăng nhập. Số đo lưu kèm thời điểm đo (người dùng ghi bù được) tách khỏi lúc ghi, và có chỉ mục để thống kê 14 ngày đọc nhanh. Dưới API, cơ sở dữ liệu bật chế độ WAL để nhiều request đọc trong lúc một request ghi.
 
@@ -766,6 +778,10 @@ Tệp `src/api/main.py` (ứng dụng) và `src/api/security.py` (mật khẩu v
 **Nhiều lượt tư vấn song song.** Phần nặng như Predictor, Retriever, mô hình ngôn ngữ và đồ thị dựng một lần khi khởi động. Các agent có trạng thái dựng lại cho từng lượt và gắn với kết nối cơ sở dữ liệu của request đó, nên các request không dùng chung trạng thái. Số lượt chạy cùng lúc giới hạn bằng một semaphore (mặc định 4); hết suất thì chờ tối đa 120 giây rồi trả 503.
 
 **Chống lạm dụng.** Đăng nhập sai 5 lần cho một email hoặc 30 lần từ một IP trong 15 phút thì trả 429, như nhau dù email có tài khoản hay không. Mỗi IP tạo tối đa 20 tài khoản mỗi giờ. Hệ không khoá cứng tài khoản vì kẻ xấu có thể lợi dụng để khoá người khác. Với tệp tải lên, PDF tối đa 10 trang và ảnh tối đa 50 triệu điểm ảnh; kích thước được kiểm tra từ phần đầu tệp trước khi giải nén, vì một ảnh PNG 20.000×20.000 chỉ vài KB nhưng giải nén ra hàng GB.
+
+**Trang quản trị.** Mọi request đi qua một middleware ghi metadata (thời điểm, route, mã trạng thái, thời gian xử lý, tài khoản và hồ sơ được mở) vào hàng đợi; một luồng nền ghi theo lô vào bảng `access_log`, nên request không phải chờ ghi. Trang web gửi thêm thời gian mở từng trang vào `page_views`, còn thời gian từng agent đã có trong `runs`. Các endpoint `/admin/*` tổng hợp p50, p95 và lý do chậm; chỉ tài khoản có email trong biến `DIACARE_ADMIN_EMAILS` xem được, tài khoản khác nhận 403. Hệ không ghi câu hỏi, số đo, tên hồ sơ hay mật khẩu, và dữ liệu quá 30 ngày bị xoá.
+
+![Trang quản trị: middleware ghi metadata vào hàng đợi, luồng nền ghi theo lô vào cơ sở dữ liệu; API `/admin/*` kiểm quyền rồi mới trả số liệu cho trang `/admin`.](figs/d_admin.png){width=100%}
 
 ## 6.3. Chạy trên Kaggle
 
@@ -951,6 +967,8 @@ Bài học trùng với mục 2.2: phép so sánh số phải làm bằng code. 
 | Lượt đầu tiên sau khởi động | 12,5 s | 3,9 s |
 | Tỉ lệ thời gian GPU bận trong lúc chạy | 59% | 95% |
 | Nạp mô hình nhúng (đo lặp 3 lần) | 8,7 s | 4,0 s |
+
+![Một lượt hỏi sau khi sửa, nhìn theo ba tầng: hệ chạy trên máy (dưới), 11 agent (giữa) và thời gian (trên). Advisor chiếm 2,81 s trong 2,88 s; mười agent còn lại cộng lại 0,13 s.](figs/d_stack.png){width=85%}
 
 Qua API thật, mô hình tự vào GPU 6 giây sau khi API sẵn sàng, chưa cần câu hỏi nào. Câu đầu tiên hiện chữ sau 1,5 giây, các câu sau sau 0,7–0,8 giây; số này cao hơn số của script một chút vì API gom chữ thành câu trọn vẹn và lọc an toàn trước khi gửi. Chất lượng truy hồi không đổi: recall@1 0,676, recall@4 0,794, MRR 0,725.
 
