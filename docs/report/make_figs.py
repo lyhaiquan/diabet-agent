@@ -71,9 +71,9 @@ def architecture():
 
     # tai nguyen (ngoai harness): dat ngay tren / duoi agent dung no
     db = box(ax, 2.7, 8.2, 4.55, 0.85, "SQLite", "bệnh nhân · nhật ký · bộ nhớ · xét nghiệm · log", "data", 10)
-    mdl = box(ax, xt[3], 8.2, 1.45, 0.85, "predictor_ms", "BRFSS · NHANES", "data", 9.5)
+    mdl = box(ax, xt[3], 8.2, 1.45, 0.85, "predictor_dl", "MLP · 3 nguồn", "data", 9.5)
     kb = box(ax, xt[4], 8.2, 1.45, 0.85, "Kho tài liệu", "MedlinePlus · WHO", "data", 9.5)
-    kg = box(ax, xt[5], 8.2, 1.45, 0.85, "Neo4j / networkx", "108 nút · PrimeKG", "data", 9.5)
+    kg = box(ax, xt[5], 8.2, 1.45, 0.85, "Neo4j / networkx", "271 nút · PrimeKG", "data", 9.5)
     usda = box(ax, 2.8, 0.25, 1.65, 0.85, "USDA FDC", "bảng dinh dưỡng", "data", 10)
     pol = box(ax, 4.65, 0.25, 1.65, 0.85, "rl_policy · SQLite", "chính sách RL", "data", 10)
     llm = box(ax, 8.35, 0.25, 1.65, 0.85, "Ollama", "qwen2.5 7B / 14B", "data", 10)
@@ -169,7 +169,7 @@ FILL["side"] = "#f1f6ee"  # luồng ngoài pipeline tư vấn
 
 def system_v49():
     """Kiến trúc toàn hệ ở V4.9: giao diện, lõi (pipeline tư vấn + các luồng không gọi LLM), tài nguyên, dịch vụ ngoài."""
-    W, H = 16.4, 11.6
+    W, H = 19.6, 11.6
     fig, ax = plt.subplots(figsize=(W, H), dpi=200)
     ax.set_xlim(0, W)
     ax.set_ylim(0, H)
@@ -180,7 +180,7 @@ def system_v49():
     # ---- giao diện ----
     zone(ax, 2.2, 9.55, 14.0, 1.85, "GIAO DIỆN")
     user = box(ax, 0.15, 9.9, 1.75, 1.0, "Người dùng", "gõ · nói · chụp ảnh", "io", 10.5)
-    st_ = box(ax, 2.45, 9.75, 3.6, 1.15, "Streamlit (src/app.py)", "chat gõ/nói · nút micro to · ảnh · 8 trang", "io", 10.5)
+    st_ = box(ax, 2.45, 9.75, 3.6, 1.15, "Streamlit (src/app.py)", "chat gõ/nói · nút micro to · ảnh · 9 trang", "io", 10.5)
     web = box(ax, 6.6, 9.75, 2.75, 1.15, "Web Next.js (web/)", "5 trang · đọc to (trình duyệt)", "io", 10.5)
     cli = box(ax, 9.65, 9.75, 2.2, 1.15, "CLI / benchmark", "src/cli.py · eval", "io", 10.5)
     mcpc = box(ax, 12.2, 9.75, 3.8, 1.15, "Trợ lý AI khác (MCP)", "Claude Desktop, IDE...", "io", 10.5)
@@ -191,7 +191,7 @@ def system_v49():
     arrow(ax, mid(mcpc, "b"), mid(mcps, "t"), label="stdio JSON-RPC", lpos=0.75, loff=(0.85, 0))
 
     # ---- lõi ----
-    zone(ax, 2.2, 2.35, 14.0, 5.55, "LÕI (src/diacare)")
+    zone(ax, 2.2, 2.35, 17.2, 5.55, "LÕI (src/diacare)")
     ax.text(2.45, 7.2, "Luồng ngoài pipeline (câu soạn sẵn, không gọi LLM)", fontsize=8.5, color=OK, fontweight="bold")
     side = [("Giọng nói", "PhoWhisper nghe → câu hỏi · Piper đọc lại"),
             ("Trợ lý chủ động hỏi", "checkin.py · thẻ xác nhận số đo"),
@@ -202,7 +202,7 @@ def system_v49():
     orch = box(ax, 6.55, 6.2, 9.4, 0.95, "Orchestrator: pipeline tư vấn cho một câu hỏi",
                "chặn câu chào / ngoài phạm vi · lọc tài liệu bị chèn lệnh · ghi trace · bắt lỗi", "hub", 11.5)
     rowa = [("Memory", "trích & nhớ"), ("Lab", "ngưỡng ADA"), ("Journal", "nhật ký, bữa ăn"),
-            ("Predictor", "predictor_ms"), ("Retriever", "kb/ · sbert"), ("Graph", "Neo4j/networkx"),
+            ("Predictor", "MLP · predictor_dl"), ("Retriever", "kb/ · sbert"), ("Graph", "Neo4j/networkx"),
             ("Nutrition", "USDA FDC")]
     rowb = [("RL", "bandit, phản hồi"), ("Context", "ngân sách token"), ("Advisor", "LLM, stream"),
             ("Critic", "nguồn, con số"), ("Rules", "luật an toàn")]
@@ -218,8 +218,7 @@ def system_v49():
     ans = box(ax, xb[5], 3.2, 1.4, 0.85, "Câu trả lời", "+ cờ, nguồn", "out", 10)
     for a, b in zip(rb + [ans], rb[1:] + [ans]):
         arrow(ax, mid(a, "r"), mid(b, "l"), lw=1.1, color=OK if b is ans else ACC)
-    ax.text(6.55, 2.6, "tuần tự; Rules luôn chạy cuối", fontsize=7.8,
-            color=MUTED, style="italic")
+    ax.text(8.17, 2.92, "tuần tự; Rules luôn chạy cuối", fontsize=7.8, color=MUTED, style="italic")
     arrow(ax, (7.15, 6.2), (7.15, 5.62), color=ACC)
     ax.plot([15.3, 15.3, 7.25], [4.62, 4.36, 4.36], color=ACC, lw=1.4)
     arrow(ax, (7.25, 4.36), (7.25, 4.05), color=ACC)
@@ -234,16 +233,27 @@ def system_v49():
     ax.text(14.2, 7.6, "gọi thẳng Lab, Nutrition,\nGraph, Predictor, Retriever", fontsize=7.6, color=MUTED)
 
     # ---- tài nguyên và dịch vụ ngoài ----
-    zone(ax, 0.1, 0.1, 16.2, 2.0, "TÀI NGUYÊN  ·  DỊCH VỤ NGOÀI (khung tím)")
-    db = box(ax, 0.35, 0.3, 3.2, 1.15, "SQLite / PostgreSQL",
+    zone(ax, 0.1, 0.1, 17.3, 2.0, "TÀI NGUYÊN  ·  DỊCH VỤ NGOÀI (khung tím)")
+    db = box(ax, 0.35, 0.3, 3.0, 1.15, "SQLite / PostgreSQL",
              "hồ sơ · nhật ký · bữa ăn · xét nghiệm\ntrí nhớ · log (chữ sức khoẻ mã hoá)", "data", 10)
-    calo = box(ax, 3.8, 0.3, 2.75, 1.15, "Calo Khay :8010",
+    calo = box(ax, 3.5, 0.3, 2.65, 1.15, "Calo Khay :8010",
                "YOLO26s-seg + DINOv2 · 44 món\nservices/calo_khay · venv torch", "ext", 10)
-    carb = box(ax, 6.75, 0.3, 1.7, 1.15, "Bảng tinh bột", "Nutrition5k\nUSDA FNDDS", "data", 9.5)
-    llm = box(ax, 8.65, 0.3, 2.3, 1.15, "Ollama", "3B trên máy hoặc\n7B Kaggle T4 (đường hầm)", "ext", 10)
-    box(ax, 11.15, 0.3, 1.55, 1.15, "predictor_ms", "BRFSS · NHANES\n(Predictor)", "data", 9.5)
-    box(ax, 12.9, 0.3, 1.55, 1.15, "Kho tài liệu", "kb/ · ADA, WHO\n(Retriever)", "data", 9.5)
-    box(ax, 14.65, 0.3, 1.55, 1.15, "Đồ thị tri thức", "108 nút\n(Graph)", "data", 9.5)
+    carb = box(ax, 6.3, 0.3, 1.55, 1.15, "Bảng tinh bột", "Nutrition5k\nUSDA FNDDS", "data", 9.5)
+    llm = box(ax, 8.0, 0.3, 2.95, 1.15, "Ollama", "3B trên máy hoặc\n7B Kaggle T4 (đường hầm)", "ext", 10)
+    box(ax, 11.1, 0.3, 1.5, 1.15, "predictor_dl", "MLP · 3 nguồn", "data", 9.5)
+    box(ax, 12.75, 0.3, 1.5, 1.15, "Kho tài liệu", "kb/ · MedlinePlus\nWHO · bài web", "data", 9.5)
+    box(ax, 14.4, 0.3, 1.5, 1.15, "Đồ thị tri thức", "271 nút + cạnh web\nNeo4j / networkx", "data", 9.5)
+    box(ax, 16.0, 0.3, 1.3, 1.15, "USDA FDC", "bảng dinh\ndưỡng", "data", 9.5)
+
+    # agent chỉ đọc -> tài nguyên của nó (đi qua khe giữa các ô hàng dưới)
+    for x in (11.25, 12.85, 14.45):
+        arrow(ax, (x, 4.75), (x, 1.45), lw=1.2, **dash)
+    ax.plot([15.93, 16.12, 16.12], [5.17, 5.17, 1.9], color=LINE, ls="--", lw=1.2)
+    arrow(ax, (16.12, 1.9), (16.12, 1.45), lw=1.2, **dash)
+    # Memory, Lab, Journal đọc/ghi cơ sở dữ liệu
+    ax.plot([8.05, 8.05, 2.9], [4.75, 2.62, 2.62], color=LINE, ls="--", lw=1.2)
+    arrow(ax, (2.9, 2.62), (2.9, 1.45), lw=1.2, style="<|-|>", **dash)
+    ax.text(8.17, 2.44, "Memory · Lab · Journal đọc/ghi", fontsize=7.6, color=MUTED, style="italic")
 
     arrow(ax, (3.6, mid(sb[3], "b")[1]), mid(calo, "t"), label="ảnh khay · HTTP", lpos=0.12, loff=(-0.85, 0), **dash)
     arrow(ax, (5.4, mid(sb[3], "b")[1]), mid(carb, "t"), **dash)
@@ -252,8 +262,16 @@ def system_v49():
     ax.plot([0.9, 0.9], [mid(sb[1], "l")[1], mid(sb[3], "l")[1]], color=LINE, ls="--", lw=1.4)
     arrow(ax, (0.9, mid(sb[3], "l")[1]), (0.9, 1.45), **dash)
     ax.text(0.98, 2.6, "ghi", fontsize=7.8, color=MUTED, style="italic")
-    arrow(ax, mid(rb[2], "b"), (mid(llm, "t")[0] + 0.5, 1.45), style="<|-|>", label="stream token", lpos=0.3,
+    arrow(ax, mid(rb[2], "b"), (mid(rb[2], "b")[0], 1.45), style="<|-|>", label="stream token", lpos=0.3,
           loff=(0.6, 0), **dash)
+    # nạp tri thức từ đường link: trang web -> web_ingest -> Graph agent (add_record) -> đồ thị
+    site = box(ax, 16.55, 9.75, 2.65, 1.15, "Trang web y khoa", "Long Châu · Vinmec\nMedlinePlus...", "ext", 10)
+    wi = box(ax, 16.55, 6.0, 2.65, 1.2, "Nạp từ web", "web_ingest.py · lọc chèn lệnh\nbộ ba + câu nguyên văn", "side", 10)
+    arrow(ax, mid(site, "b"), mid(wi, "t"), label="HTTPS · chặn SSRF", lpos=0.5, loff=(0.85, 0))
+    ax.text(16.6, 5.75, "trang Tri thức từ web\nPOST /kg/ingest (admin)", fontsize=7.4, color=MUTED, va="top")
+    ax.plot([16.55, 16.3, 16.3, 13.95], [6.3, 6.3, 5.9, 5.9], color=OK, lw=1.3)
+    arrow(ax, (13.95, 5.9), (13.95, 5.6), color=OK)
+    ax.text(14.05, 5.98, "add_record", fontsize=7.4, color=OK, style="italic")
     fig.savefig(FIGS / "c10_kien_truc_v49.png", bbox_inches="tight", facecolor="white")
     plt.close(fig)
 

@@ -96,14 +96,18 @@ class OllamaLLM(_PerThreadUsage):
                                     timeout=self.timeout) as resp:
             resp.read()
 
-    def __call__(self, messages, on_token=None):
-        """on_token(piece): nhận từng đoạn chữ khi model sinh ra (Ollama stream NDJSON)."""
-        body = json.dumps({
+    def __call__(self, messages, on_token=None, json_mode=False):
+        """on_token(piece): nhận từng đoạn chữ khi model sinh ra (Ollama stream NDJSON).
+        json_mode: buộc Ollama trả JSON hợp lệ (format="json"), nhiệt độ 0; dùng khi trích bộ ba (web_ingest)."""
+        req_body = {
             "model": self.model, "messages": messages, "stream": on_token is not None,
             "keep_alive": self.keep_alive,
-            "options": {"temperature": self.temperature, "num_ctx": self.num_ctx,
-                        "num_predict": self.num_predict},
-        }).encode()
+            "options": {"temperature": 0.0 if json_mode else self.temperature, "num_ctx": self.num_ctx,
+                        "num_predict": 1500 if json_mode else self.num_predict},
+        }
+        if json_mode:
+            req_body["format"] = "json"
+        body = json.dumps(req_body).encode()
         headers = {"Content-Type": "application/json"}
         if self.token:
             headers["Authorization"] = f"Bearer {self.token}"

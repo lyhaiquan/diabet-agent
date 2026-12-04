@@ -29,7 +29,7 @@ from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from pydantic import BaseModel, Field
 
 from api import audit, security
-from diacare import checkin, journal, meal_scan, pg
+from diacare import checkin, journal, meal_scan, pg, web_ingest
 from diacare.coach import NUDGES, daily_nudge, load_coach
 from diacare.crypto import key_dir
 from diacare.db import Store
@@ -180,6 +180,14 @@ def _throttle(limiter, checks):
 
 
 # ---- dữ liệu vào ---------------------------------------------------------------
+
+class KgIngestIn(BaseModel):
+    url: str | None = Field(None, max_length=2000)
+    text: str | None = Field(None, max_length=400_000)   # nội dung dán / HTML đã lưu khi trang chặn tải tự động
+    title: str | None = Field(None, max_length=300)
+    extractor: Literal["rules", "llm", "both"] | None = None
+    commit: bool = False                                  # False: chỉ xem trước, không ghi gì
+
 
 class RegisterIn(BaseModel):
     email: str = Field(min_length=3, max_length=200, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -582,10 +590,10 @@ def _routes(app):  # noqa: C901 - danh sách endpoint, đọc tuần tự dễ h
 
     @app.get("/patients/{patient_id}/risk-models", tags=["hồ sơ"])
     def risk_models(patient=Depends(owned_patient)):
-        """Cùng một hồ sơ qua hai mô hình dự đoán: MLP (học sâu, V1) và boosting đa nguồn đang chạy mặc định."""
+        """Cùng một hồ sơ qua ba mô hình dự đoán: MLP học sâu đa nguồn (mặc định), HGB đa nguồn và MLP V1."""
         return {"current": getattr(app.state.parts.predictor, "kind", None),
                 "models": compare_models(ROOT / "models", patient["profile"]),
-                "note": "Xác suất MLP chưa hiệu chỉnh nên dùng ngưỡng 0,20 / 0,50; bản đa nguồn dùng 0,10 / 0,30."}
+                "note": "Hai bản đa nguồn đã hiệu chỉnh dùng ngưỡng 0,10 / 0,30; MLP V1 chưa hiệu chỉnh dùng 0,20 / 0,50."}
 
     @app.get("/patients/{patient_id}/memories", tags=["hồ sơ"])
     def memories(patient=Depends(owned_patient), store: Store = Depends(get_store)):
@@ -1114,6 +1122,39 @@ def _admin_routes(app):
         store.add_page_view(user["id"], pid, body.page, body.nav_ms, body.data_ms, body.total_ms, body.api_calls,
                             body.slowest_api, body.slowest_ms)
         return Response(status_code=204)
+
+    @app.post("/kg/ingest", tags=["đồ thị tri thức"])
+    def kg_ingest(body: KgIngestIn, request: Request, _=Depends(admin_user)):
+        """Nạp tri thức từ một đường link (hoặc nội dung dán) vào đồ thị tri thức. Chỉ quản trị viên: đồ thị dùng chung
+        cho mọi người dùng. commit=false trả các bộ ba để duyệt; commit=true mới lưu và nạp vào đồ thị đang chạy."""
+        parts = request.app.state.parts
+        if not body.url and not body.text:
+            raise HTTPException(422, "Cần url hoặc text.")
+        llm = None if body.extractor == "rules" else parts.llm
+        try:
+            if body.text:
+                rec = web_ingest.ingest_text(body.text, body.url or "dan-noi-dung", body.title or "", llm=llm,
+                                             foods=web_ingest.load_foods(), extractor=body.extractor)
+            else:
+                rec = web_ingest.ingest_url(body.url, llm=llm, foods=web_ingest.load_foods(),
+                                            extractor=body.extractor)
+        except web_ingest.IngestError as e:
+            raise HTTPException(422, str(e)) from e
+        out = web_ingest.preview(rec)
+        if body.commit:
+            if parts.graph_agent is None:
+                raise HTTPException(409, "Đồ thị tri thức đang tắt (DIACARE_FEATURES không có kg).")
+            kb_dir = Path(os.environ.get("DIACARE_KB") or ROOT / "kb")
+            out["commit"] = web_ingest.commit_record(rec, parts.graph_agent, kb_dir)
+        return out
+
+    @app.get("/kg/web-sources", tags=["đồ thị tri thức"])
+    def kg_web_sources(_=Depends(current_user)):
+        """Các trang đã nạp vào đồ thị: link, tiêu đề, ngày tải, số bộ ba."""
+        kb_dir = Path(os.environ.get("DIACARE_KB") or ROOT / "kb")
+        return [{"id": r["id"], "url": r["url"], "domain": r["domain"], "title": r.get("title", ""),
+                 "fetched": r.get("fetched"), "extractor": r.get("extractor"), "triples": len(r.get("triples", []))}
+                for r in web_ingest.load_records(kb_dir)]
 
     @app.get("/admin/overview", tags=["quản trị"])
     def admin_overview(request: Request, hours: int = Query(24, ge=1, le=720), _=Depends(admin_user),

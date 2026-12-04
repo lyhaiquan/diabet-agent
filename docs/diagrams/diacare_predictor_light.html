@@ -35,7 +35,7 @@
     <div class="diagram-container">
       <svg viewBox="0 0 1000 610" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="diacare-predictor-light-title diacare-predictor-light-desc">
         <title id="diacare-predictor-light-title">DiaCare-MAS · Huấn luyện Predictor</title>
-        <desc id="diacare-predictor-light-desc">BRFSS 2015, BRFSS 2023 và NHANES 2013–2020 được gộp về 21 chỉ số kèm cờ thiếu, mỗi nguồn chia 70/10/20. Bốn mô hình được so sánh; HistGradientBoosting được chọn và hiệu chỉnh isotonic, lưu thành predictor_ms.joblib. Lúc chạy, Predictor trả xác suất trong khoảng 39 ms và Rules chia mức nguy cơ theo ngưỡng 0,10 và 0,30. So với MLP cũ chỉ học BRFSS 2015, AUC gần như giữ nguyên còn sai lệch hiệu chỉnh ECE giảm từ 0,234 xuống 0,004 trên BRFSS 2015.</desc>
+        <desc id="diacare-predictor-light-desc">BRFSS 2015, BRFSS 2023 và NHANES 2013–2020 được gộp về 21 chỉ số kèm cờ thiếu, mỗi nguồn chia 70/10/20. Bốn mô hình được so sánh; mạng nơ-ron MLP 42-64-32-1 (học sâu) được chọn và hiệu chỉnh isotonic, lưu thành predictor_dl.joblib; HistGradientBoosting giữ làm mốc. Lúc chạy, Predictor trả xác suất dưới 1 ms khi gọi riêng và Rules chia mức nguy cơ theo ngưỡng 0,10 và 0,30. So với MLP cũ chỉ học BRFSS 2015, AUC gần như giữ nguyên còn sai lệch hiệu chỉnh ECE giảm từ 0,234 xuống 0,004 trên BRFSS 2015.</desc>
         <defs>
           <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
           <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
@@ -85,14 +85,14 @@
 
         <rect x="780" y="144" width="180" height="72" rx="6" fill="#ffffff"/>
         <rect x="780" y="144" width="180" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/>
-        <text x="870" y="170" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">HGB + isotonic</text>
+        <text x="870" y="170" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">MLP + isotonic</text>
         <text x="870" y="187" fill="#bf4520" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">hiệu chỉnh trên phần 10%</text>
-        <text x="870" y="200" fill="#bf4520" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">predictor_ms.joblib</text>
+        <text x="870" y="200" fill="#bf4520" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">42-64-32-1 · predictor_dl</text>
 
         <!-- runtime -->
         <rect x="780" y="300" width="180" height="60" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.60)" stroke-width="1"/>
         <text x="870" y="326" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Predictor</text>
-        <text x="870" y="342" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">từ hồ sơ · 39 ms</text>
+        <text x="870" y="342" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">gọi riêng · dưới 1 ms</text>
 
         <rect x="540" y="300" width="180" height="60" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.60)" stroke-width="1"/>
         <text x="630" y="321" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Mức nguy cơ</text>
@@ -101,7 +101,7 @@
 
         <!-- results table -->
         <line x1="40" y1="392" x2="960" y2="392" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
-        <text x="40" y="414" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">TẬP KIỂM TRA TỪNG NGUỒN · MLP CŨ (CHỈ BRFSS 2015) → HGB ĐÃ HIỆU CHỈNH</text>
+        <text x="40" y="414" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">TẬP KIỂM TRA TỪNG NGUỒN · MLP CŨ (CHỈ BRFSS 2015) → MLP ĐA NGUỒN ĐÃ HIỆU CHỈNH</text>
         <text x="40" y="440" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">NGUỒN</text>
         <text x="260" y="440" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">SỐ NGƯỜI</text>
         <text x="420" y="440" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">AUC · PHÂN BIỆT</text>
@@ -115,13 +115,13 @@
 
         <text x="40" y="494" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif">BRFSS 2023</text>
         <text x="260" y="494" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace">52.318</text>
-        <text x="420" y="494" font-size="11" font-family="'Geist Mono', monospace"><tspan fill="#5a6580">0,817</tspan><tspan fill="#5a6580"> → </tspan><tspan fill="#2d3142">0,818</tspan></text>
+        <text x="420" y="494" font-size="11" font-family="'Geist Mono', monospace"><tspan fill="#5a6580">0,817</tspan><tspan fill="#5a6580"> → </tspan><tspan fill="#2d3142">0,817</tspan></text>
         <text x="640" y="494" font-size="11" font-family="'Geist Mono', monospace"><tspan fill="#5a6580">0,224</tspan><tspan fill="#5a6580"> → </tspan><tspan fill="#bf4520">0,004</tspan></text>
 
         <text x="40" y="518" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif">NHANES</text>
         <text x="260" y="518" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace">4.014</text>
-        <text x="420" y="518" font-size="11" font-family="'Geist Mono', monospace"><tspan fill="#5a6580">0,824</tspan><tspan fill="#5a6580"> → </tspan><tspan fill="#2d3142">0,830</tspan></text>
-        <text x="640" y="518" font-size="11" font-family="'Geist Mono', monospace"><tspan fill="#5a6580">0,092</tspan><tspan fill="#5a6580"> → </tspan><tspan fill="#bf4520">0,009</tspan></text>
+        <text x="420" y="518" font-size="11" font-family="'Geist Mono', monospace"><tspan fill="#5a6580">0,824</tspan><tspan fill="#5a6580"> → </tspan><tspan fill="#2d3142">0,824</tspan></text>
+        <text x="640" y="518" font-size="11" font-family="'Geist Mono', monospace"><tspan fill="#5a6580">0,092</tspan><tspan fill="#5a6580"> → </tspan><tspan fill="#bf4520">0,011</tspan></text>
 
         <!-- note -->
         <line x1="40" y1="544" x2="960" y2="544" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>

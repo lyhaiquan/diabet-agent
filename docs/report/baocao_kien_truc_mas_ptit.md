@@ -31,7 +31,7 @@ Bảng dưới đây đối chiếu chi tiết 8 mục tiêu cốt lõi được
 
 | STT | Mục tiêu Dự án (Đặc tả PTIT) | Kết quả Đạt được trong DiaCare-MAS (V3) | Trạng thái |
 |---|---|---|:---:|
-| 1 | **Ước lượng nguy cơ tiểu đường từ hồ sơ lối sống**: Dự đoán khách quan xác suất mắc T2D từ 21 biến số sức khỏe hành vi mà không dựa dẫm vào suy diễn của LLM. | Hiện thực hóa qua `Predictor` ([`predictor.py`](file:///C:/DATA/diacare-mas/src/diacare/predictor.py)): bản chạy mặc định là HistGradientBoosting hiệu chỉnh isotonic, học trên BRFSS 2015, BRFSS 2023 và NHANES (AUC 0,829 / 0,818 / 0,830, mục 7.1). Bản đầu (V1) là mạng nơ-ron MLP $21 \to 64 \to 32 \to 1$ chỉ học BRFSS 2015 (AUC 0,827), giữ lại để so sánh. Phân định 3 dải nguy cơ: Thấp, Trung bình, Cao. | **Đã cài đặt** |
+| 1 | **Ước lượng nguy cơ tiểu đường từ hồ sơ lối sống**: Dự đoán khách quan xác suất mắc T2D từ 21 biến số sức khỏe hành vi mà không dựa dẫm vào suy diễn của LLM. | Hiện thực hóa qua `Predictor` ([`predictor.py`](file:///C:/DATA/diacare-mas/src/diacare/predictor.py)): bản chạy mặc định là mạng nơ-ron MLP $42 	o 64 	o 32 	o 1$ (PyTorch, học sâu) hiệu chỉnh isotonic, học trên BRFSS 2015, BRFSS 2023 và NHANES (AUC 0,829 / 0,817 / 0,824, mục 7.1); HistGradientBoosting cùng dữ liệu giữ làm mốc. Bản đầu (V1) là mạng nơ-ron MLP $21 \to 64 \to 32 \to 1$ chỉ học BRFSS 2015 (AUC 0,827), giữ lại để so sánh. Phân định 3 dải nguy cơ: Thấp, Trung bình, Cao. | **Đã cài đặt** |
 | 2 | **Truy xuất và trả lời có căn cứ y văn xác thực**: Mọi lời khuyên phải được bảo chứng bởi tài liệu y khoa uy tín, có trích dẫn nguồn minh bạch. | Hiện thực hóa qua `Retriever` ([`retriever.py`](file:///C:/DATA/diacare-mas/src/diacare/retriever.py)) và `GraphAgent` ([`kg.py`](file:///C:/DATA/diacare-mas/src/diacare/kg.py)). Kết hợp RAG dense MiniLM-L12-v2 với Đồ thị tri thức Neo4j, trích dẫn chính xác nhãn nguồn `[medlineplus_*]`, `[who_*]`, `[ada_2024]`. | **Đã cài đặt** |
 | 3 | **Trí nhớ ngữ cảnh dài hạn qua nhiều phiên**: Duy trì và ghi nhớ trạng thái sức khỏe, tiền sử bệnh án, thuốc đang dùng của bệnh nhân qua các phiên trò chuyện độc lập. | Hiện thực hóa qua `MemoryAgent` ([`memory.py`](file:///C:/DATA/diacare-mas/src/diacare/memory.py)) kết nối SQLite bảng `memories`. Tự động quan sát và trích xuất sự kiện (`observe`), hồi tưởng (`recall`), kết hợp tóm tắt lịch sử vượt ngưỡng qua LLM (`compress_history`), lưu và dùng lại bản tóm tắt theo dấu nhận dạng, tự tắt thông tin thuốc khi người dùng nói đã ngừng. | **Đã cài đặt** |
 | 4 | **Phân tích kết quả xét nghiệm đa phương thức**: Tiếp nhận kết quả cận lâm sàng dạng văn bản, hình ảnh hoặc tài liệu PDF scan, đối chiếu ngưỡng chuẩn quốc tế. | Hiện thực hóa qua `LabAgent` ([`labs.py`](file:///C:/DATA/diacare-mas/src/diacare/labs.py)) tích hợp module OCR ([`ocr.py`](file:///C:/DATA/diacare-mas/src/diacare/ocr.py)). Tự động chuyển đổi đơn vị ($mg/dL \leftrightarrow mmol/L$), xếp mức theo Hiệp hội Đái tháo đường Hoa Kỳ (ADA 2024) cho 4 chỉ số chính (HbA1c, FPG, OGTT 2h, Random Glucose). | **Đã cài đặt** |
@@ -65,13 +65,13 @@ Bảng dưới đây đối chiếu chi tiết 8 mục tiêu cốt lõi được
    - **Mô hình Ngôn ngữ cục bộ**: Ollama phục vụ các mô hình mã nguồn mở thế hệ mới như `qwen2.5:7b` hoặc `qwen2.5:3b`. Từ V4.9, `qwen2.5:7b` có thể chạy trên GPU T4 của Kaggle sau một cổng có token và đường hầm Cloudflare, giao diện vẫn ở máy.
    - **Mô hình giọng nói**: PhoWhisper-small (VinAI, nhận dạng) và Piper `vi_VN-vais1000-medium` (đọc), chạy CPU.
    - **Dịch vụ ngoài Calo Khay**: YOLO26s-seg + DINOv2 nhận diện 44 món căng tin, chạy riêng ở cổng 8010 (V4.9).
-   - **Mô hình dự đoán nguy cơ**: HistGradientBoosting (scikit-learn) hiệu chỉnh isotonic, `models/predictor_ms.joblib`; MLP PyTorch bản V1 giữ lại để so sánh (`DIACARE_PREDICTOR=v1`).
+   - **Mô hình dự đoán nguy cơ**: MLP PyTorch đa nguồn hiệu chỉnh isotonic, `models/predictor_dl.joblib`; HistGradientBoosting (`models/predictor_ms.joblib`, `DIACARE_PREDICTOR=multisource`) và MLP bản V1 (`DIACARE_PREDICTOR=v1`) giữ lại để so sánh.
    - **Chính sách RL**: 6 mô hình ridge tuyến tính ($A_a \in \mathbb{R}^{13 \times 13}$, $b_a \in \mathbb{R}^{13}$) của `RLAgent`, khởi động từ `models/rl_policy.json`, học tiếp trong SQLite.
    - **Hệ thống Tri thức Chuẩn mực**: Hướng dẫn thực hành ADA 2024, Bảng cơ sở dữ liệu dinh dưỡng USDA FoodData Central.
 5. **Lớp Lưu trữ & Dữ liệu Bền vững (Persistence & Storage Layer)**:
    - **Cơ sở dữ liệu quan hệ SQLite hoặc PostgreSQL** (SQLite `data/diacare.db` khi chạy trên máy; PostgreSQL 16 cho dịch vụ API trong Docker Compose, bật bằng `DIACARE_DATABASE_URL`; cùng mã truy vấn qua lớp `pg.py`; qua [`db.py`](file:///C:/DATA/diacare-mas/src/diacare/db.py)): Quản lý 18 bảng quan hệ: hồ sơ và hội thoại (`users`, `patients`, `sessions`, `messages`, `memories`, `summaries`), dữ liệu sức khoẻ (`labs`, `readings`, `appointments`, `targets`, `doctor_questions`, `meals`, `checkins`), log (`runs`) và học tăng cường (`rl_events`, `rl_model`, `coach_events`, `coach_model`).
    - **Nhật ký Thực thi (JSONL Run Logs)**: Ghi vết tuần tự các lượt suy luận vào `logs/runs.jsonl`. Tệp này không mã hoá nên từ V4.9 chỉ ghi độ dài câu hỏi, không ghi nguyên văn (`DIACARE_LOG_QUESTIONS=1` khi chạy câu hỏi mẫu).
-   - **Đồ thị Tri thức Neo4j** (`neo4j_data/` qua `bolt://localhost:7688`): Lưu trữ đồ thị tri thức 108 nút và 228 cạnh (6 loại quan hệ, có 8 cạnh gen chung lấy từ PrimeKG). Mặc định đồ thị chạy bằng networkx trong bộ nhớ; đặt `DIACARE_KG=neo4j` thì đọc từ Neo4j.
+   - **Đồ thị Tri thức Neo4j** (`neo4j_data/` qua `bolt://localhost:7688`): Lưu trữ đồ thị tri thức 271 nút (14 nhãn) và 1.088 cạnh (23 loại quan hệ): yếu tố nguy cơ, xét nghiệm, món ăn, thuốc, biến chứng, khuyến nghị, gen PrimeKG và nút nguồn. Mặc định đồ thị chạy bằng networkx trong bộ nhớ; đặt `DIACARE_KG=neo4j` thì đọc từ Neo4j.
    - **Kho Văn bản Y khoa (Knowledge Base)**: Thư mục `kb/` chứa các tài liệu MedlinePlus, WHO và các đoạn cắt vector hóa.
 6. **Lớp An toàn & Rào chắn Pháp lý (Safety & Compliance Layer)**:
    - Cơ chế bất biến y khoa: Chạy ở khâu cuối cùng trước khi phản hồi người dùng.
@@ -124,7 +124,7 @@ flowchart TD
         DB[("SQLite / PostgreSQL<br/>chữ sức khoẻ mã hoá")]
         KB["kb/ (ADA, WHO, MedlinePlus)"]
         KG["Neo4j / networkx"]
-        PM["predictor_ms"]
+        PM["predictor_dl (MLP)"]
         CARB["Bảng tinh bột (Nutrition5k)"]
     end
 
@@ -159,7 +159,7 @@ Kiến trúc DiaCare-MAS V3 hiện thực hóa mô hình gồm **8 tác tử th�
 |---|:---:|---|---|---|---|
 | **PatientDataAgent** (Profile & Memory) | Worker | Thẩm định tính hợp lệ của hồ sơ; ghi nhận sự kiện dài hạn, hồi tưởng tiền sử bệnh và thuốc. | `profile`, `question`, `patient_id` | Lỗi thẩm định, danh sách sự kiện hồi tưởng (`state.memory`) | `rules.validate_profile`, SQLite (`memories`), LLM Summarizer |
 | **LabAgent / OCR** | Worker | Bóc tách số liệu xét nghiệm từ văn bản/ảnh/PDF scan, chuyển đổi đơn vị, so sánh ngưỡng ADA 2024. | Văn bản câu hỏi, file đính kèm (`image`/`pdf`) | Danh sách kết quả chuẩn hóa (`state.labs`: giá trị, đơn vị, mức độ) | `ocr.py` (RapidOCR / Tesseract / WinRT), ADA Standards of Care 2024 |
-| **Predictor** | Worker | Dự báo định lượng xác suất nguy cơ mắc T2D từ 21 chỉ số hành vi sức khỏe. | 21 biến số chuẩn hóa BRFSS (`state.profile`) | Xác suất nguy cơ $P \in [0, 1]$ (`state.risk`), dải nguy cơ | HistGradientBoosting hiệu chỉnh isotonic; BRFSS 2015, BRFSS 2023, NHANES |
+| **Predictor** | Worker | Dự báo định lượng xác suất nguy cơ mắc T2D từ 21 chỉ số hành vi sức khỏe. | 21 biến số chuẩn hóa BRFSS (`state.profile`) | Xác suất nguy cơ $P \in [0, 1]$ (`state.risk`), dải nguy cơ | MLP 42-64-32-1 (PyTorch) hiệu chỉnh isotonic; BRFSS 2015, BRFSS 2023, NHANES |
 | **Retriever (RAG)** | Worker | Truy xuất các đoạn thông tin y khoa có độ tương đồng ngữ nghĩa cao từ kho y văn. | `question` | Danh sách văn bản kèm nguồn trích dẫn (`state.docs`) | Sentence-BERT MiniLM-L12-v2, Cosine Similarity, BM25 RRF |
 | **GraphAgent (KG)** | Worker | Định vị các thực thể nguy cơ trong câu hỏi, tra cứu tri thức quan hệ và đối chiếu bằng chứng y khoa. | `question` | Danh sách thực thể, tỷ số chênh OR, khẳng định đối chiếu (`state.kg`) | Neo4j 5 Community, Cypher queries, NetworkX, `DB_diabet.cypher` |
 | **NutritionAgent** | Worker | Nhận diện món ăn Việt, ước lượng khẩu phần, tra cứu năng lượng, carbohydrate, chất xơ. | `question` | Bảng dinh dưỡng phân tích (`state.nutrition`) | `vn_foods.json` (50 món Việt quy đổi từ USDA FDC) |
@@ -255,7 +255,7 @@ Trước mọi bước, câu hỏi được dò dấu hiệu prompt injection (`
 3. **Bước 3 (Memory Recall & Observation)**: Nếu có mã định danh bệnh nhân (`patient_id`), `MemoryAgent` quan sát câu hỏi để bóc tách các sự kiện dài hạn mới (như tiền sử được chẩn đoán, thuốc mới uống, tình trạng dị ứng) lưu vào SQLite; đồng thời hồi tưởng (`recall`) toàn bộ các sự kiện trước đây của bệnh nhân đưa vào `state.memory`.
 4. **Bước 4 (Adaptive History Compression)**: `MemoryAgent` kiểm tra dung lượng token của lịch sử hội thoại. Nếu vượt quá ngân sách (`HISTORY_TOKEN_BUDGET = 800` tokens), mô hình tóm tắt sẽ kích hoạt để nén các lượt trò chuyện cũ thành một đoạn tóm tắt súc tích, gắn cờ `history_summarized`.
 5. **Bước 5 (Lab Extraction & Evaluation)**: `LabAgent` bóc tách kết quả xét nghiệm từ câu hỏi hoặc gọi module `ocr.py` nếu có ảnh/file PDF phiếu xét nghiệm tải lên. Các chỉ số được chuẩn hóa về đơn vị tiêu chuẩn ($mg/dL$, $\%$) và xếp mức lâm sàng theo chuẩn ADA 2024: bình thường, tiền tiểu đường, tiểu đường hoặc hạ đường huyết ($< 70\ mg/dL$). Ngay sau đó, `JournalAgent` (V4.4) đọc nhật ký tự theo dõi 14 ngày của hồ sơ và ghi bản tóm tắt vào `state.journal`; người chưa ghi nhật ký thì bước này không thêm gì.
-6. **Bước 6 (Risk Prediction)**: `Predictor` nhận vector 21 thuộc tính từ hồ sơ và đưa qua mô hình HistGradientBoosting đã hiệu chỉnh isotonic để tính xác suất nguy cơ mắc T2D ($state.risk$).
+6. **Bước 6 (Risk Prediction)**: `Predictor` nhận vector 21 thuộc tính từ hồ sơ và đưa qua mạng nơ-ron MLP đã hiệu chỉnh isotonic để tính xác suất nguy cơ mắc T2D ($state.risk$).
 7. **Bước 7 (Semantic RAG Retrieval)**: `Retriever` tính toán embedding ngữ nghĩa của câu hỏi qua Sentence-BERT đa ngôn ngữ, quét qua kho tài liệu y khoa `kb/` (14 tài liệu từ V4.6) và thu hồi các đoạn văn bản có độ tương đồng cosine $\ge 0.20$. Sau đó `guard.filter_docs` loại đoạn nào chứa câu ra lệnh cho mô hình, gắn cờ `kb_injection_filtered`, để một tài liệu bị chèn lệnh không tới được Advisor.
 8. **Bước 8 (Knowledge Graph Lookup & Cross-verification)**: `GraphAgent` nhận diện các yếu tố nguy cơ trong câu hỏi, truy vấn đồ thị Neo4j qua giao thức Bolt để lấy thông tin định lượng (tỷ số chênh hiệu chỉnh $OR_{\text{adjusted}}$) và đối chiếu với các khẳng định y văn đã được kiểm chứng chéo.
 9. **Bước 9 (Nutrition Quantitative Analysis)**: `NutritionAgent` kiểm tra xem câu hỏi có chứa các món ăn Việt hay không. Nếu đúng, agent phân tích ngữ cảnh, tra cứu cơ sở dữ liệu USDA FDC và lập bảng dinh dưỡng chi tiết (năng lượng, carbohydrate, chất xơ, đường).
@@ -277,7 +277,7 @@ sequenceDiagram
     participant Orch as Orchestrator (Coordinator)
     participant Mem as MemoryAgent (Trí nhớ)
     participant Lab as LabAgent & OCR
-    participant Pred as Predictor (HistGradientBoosting)
+    participant Pred as Predictor (MLP)
     participant Ret as Retriever & Graph (RAG/KG)
     participant Nutr as NutritionAgent (Dinh dưỡng)
     participant RL as RLAgent (Học tăng cường)
@@ -430,11 +430,11 @@ Nhờ thiết kế hợp đồng dữ liệu phân ly, khi DiaCare-MAS nâng c�
 
 # 7. Tích hợp Deep Learning & Knowledge Graph Neo4j
 
-Sự kết hợp giữa mô hình học máy và Knowledge Graph là phần lai (hybrid) của DiaCare-MAS: mô hình dự đoán (MLP ở V1, HistGradientBoosting từ V3.3) chịu trách nhiệm **ước lượng xác suất thống kê đa biến**, trong khi đồ thị tri thức cung cấp **căn cứ quan hệ minh bạch và kiểm chứng chéo y văn**.
+Sự kết hợp giữa mô hình học máy và Knowledge Graph là phần lai (hybrid) của DiaCare-MAS: mô hình dự đoán (MLP chỉ BRFSS 2015 ở V1, MLP đa nguồn đã hiệu chỉnh hiện nay) chịu trách nhiệm **ước lượng xác suất thống kê đa biến**, trong khi đồ thị tri thức cung cấp **căn cứ quan hệ minh bạch và kiểm chứng chéo y văn**.
 
-## 7.1. Predictor: từ MLP (V1) tới HistGradientBoosting đa nguồn
+## 7.1. Predictor: từ MLP V1 tới MLP đa nguồn đã hiệu chỉnh
 
-Mô hình đang chạy là **HistGradientBoosting có hiệu chỉnh isotonic**, học trên ba nguồn (mục "Nâng cấp" ở cuối mục này). Phần đầu mục mô tả bản V1, một mạng nơ-ron MLP chỉ học BRFSS 2015, vẫn giữ trong mã để so sánh (`DIACARE_PREDICTOR=v1`).
+Mô hình đang chạy là **mạng nơ-ron MLP $42 	o 64 	o 32 	o 1$ có hiệu chỉnh isotonic**, học trên ba nguồn (mục "Nâng cấp" ở cuối mục này); đầu vào là 21 chỉ số và 21 cờ "thiếu". Phần đầu mục mô tả bản V1, một mạng nơ-ron MLP chỉ học BRFSS 2015, vẫn giữ trong mã để so sánh (`DIACARE_PREDICTOR=v1`).
 
 ### Tập Dữ liệu Huấn luyện CDC BRFSS 2015
 Mô hình dự báo nguy cơ sử dụng tập dữ liệu dịch tễ học quy mô lớn **Behavioral Risk Factor Surveillance System (BRFSS 2015)** do Trung tâm Kiểm soát và Phòng ngừa Dịch bệnh Hoa Kỳ (CDC) khảo sát, lưu trữ tại UCI Machine Learning Repository (Dataset ID: 891).
@@ -479,16 +479,16 @@ Mô hình MLP ở trên là bản V1. Bản đang chạy học trên **BRFSS 201
 | Tập kiểm tra | AUC cũ | AUC mới | Brier cũ | Brier mới | ECE cũ | ECE mới |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
 | BRFSS 2015 | 0,831 | 0,829 | 0,174 | 0,097 | 0,234 | 0,004 |
-| BRFSS 2023 | 0,817 | 0,818 | 0,173 | 0,102 | 0,224 | 0,004 |
-| NHANES | 0,824 | 0,830 | 0,114 | 0,096 | 0,092 | 0,009 |
-| NHANES, ĐTĐ chưa chẩn đoán theo xét nghiệm | 0,716 | 0,723 | | | | |
+| BRFSS 2023 | 0,817 | 0,817 | 0,173 | 0,102 | 0,224 | 0,004 |
+| NHANES | 0,824 | 0,824 | 0,114 | 0,098 | 0,092 | 0,011 |
+| NHANES, ĐTĐ chưa chẩn đoán theo xét nghiệm | 0,716 | 0,717 | | | | |
 
-Mô hình mới là HistGradientBoosting hiệu chỉnh isotonic. AUC gần như giữ nguyên; cải thiện chính là xác suất đáng tin (Brier giảm 44%, ECE từ 0,23 xuống 0,004). Ngưỡng mức nguy cơ đổi thành **thấp < 0,10, cao ≥ 0,30**: nhóm "cao" giảm từ 37% xuống 17,6% dân số BRFSS, và 42% trong nhóm này có bệnh thật. Chi tiết trong báo cáo chi tiết, mục 3.5.
+Mô hình mới là MLP đa nguồn (BCE thường, Adam, dừng sớm) hiệu chỉnh isotonic. HistGradientBoosting cùng dữ liệu đạt AUC 0,829 / 0,818 / 0,830, ngang MLP trên BRFSS và hơn khoảng 0,006 ở NHANES; MLP được chọn vì đề tài yêu cầu học sâu, HGB giữ làm mốc. AUC gần như giữ nguyên so với V1; cải thiện chính là xác suất đáng tin (Brier giảm 44%, ECE từ 0,23 xuống 0,004). Ngưỡng mức nguy cơ đổi thành **thấp < 0,10, cao ≥ 0,30**: nhóm "cao" giảm từ 37% xuống 15,8% dân số BRFSS, và 43% trong nhóm này có bệnh thật. Chi tiết trong báo cáo chi tiết, mục 3.5.
 
 ## 7.2. Đồ thị Tri thức Knowledge Graph trên Neo4j
 
 ### Cấu trúc Đồ thị Tri thức Phân tầng
-Đồ thị tri thức được định nghĩa tại `DB_diabet.cypher` và triển khai trên máy chủ cơ sở dữ liệu đồ thị Neo4j 5 Community Edition (kết nối cổng Bolt 7688). Đồ thị gồm **108 nút** và **228 cạnh**, được phân chia thành 4 tầng tri thức với 6 loại quan hệ định kiểu:
+Đồ thị tri thức được định nghĩa tại `DB_diabet.cypher` và triển khai trên máy chủ cơ sở dữ liệu đồ thị Neo4j 5 Community Edition (kết nối cổng Bolt 7688). Đồ thị gồm **271 nút** (14 nhãn) và **1.088 cạnh** (23 loại quan hệ), chia thành 5 tầng tri thức. Sơ đồ dưới đây vẽ các quan hệ chính; quan hệ nguồn (`from_source`, 361 cạnh) nối mọi nút tri thức tới 33 nút `Source`:
 
 ```mermaid
 graph LR
@@ -508,6 +508,17 @@ graph LR
 
     subgraph T4 ["Tầng 4: Bằng chứng cơ chế từ PrimeKG (số gen chung, không phải mức nguy cơ)"]
         RiskFactor -->|shares_genes<br/>8 cạnh| Condition
+        RiskFactor -->|has_gene<br/>91 cạnh| Gene((Gene<br/>56 gen))
+        Gene -->|linked_to<br/>56 cạnh| Condition
+    end
+
+    subgraph T5 ["Tầng 5: Tra cứu có câu trích nguyên văn (nhãn FDA, NIDDK, MedlinePlus)"]
+        Drug((Drug<br/>12 nhóm thuốc)) -->|treats · contraindicated_in<br/>caution_in · reduces_risk_of| Complication((Complication<br/>9 biến chứng))
+        Drug -->|may_cause<br/>16 cạnh| AdverseEffect((AdverseEffect<br/>7))
+        Complication -->|complication_of<br/>12 cạnh| Condition
+        Complication -->|screened_by<br/>4 cạnh| LabTest
+        Recommendation((Recommendation<br/>26)) -->|recommended_for<br/>40 cạnh| Complication
+        RiskFactor -->|worsens<br/>3 cạnh| Complication
     end
 ```
 
@@ -517,18 +528,58 @@ Bảng thống kê định lượng các loại quan hệ trong đồ thị:
 |---|---|---|---|:---:|
 | `indicates` | `LabTest` $\to$ `Condition` | Ngưỡng ADA 2024 trong [`labs.py`](file:///C:/DATA/diacare-mas/src/diacare/labs.py) | Tra cứu tham chiếu chuẩn | 13 |
 | `requires` | `Symptom` $\to$ `Action` | Quy tắc an toàn trong [`rules.py`](file:///C:/DATA/diacare-mas/src/diacare/rules.py) | Quy chuẩn can thiệp y tế | 27 |
-| `contains` | `Food` $\to$ `Nutrient` | Bảng USDA FDC trong `vn_foods.json` | Định lượng thành phần thực phẩm | 143 |
+| `contains` | `Food` $\to$ `Nutrient` | Bảng USDA FDC trong `vn_foods.json` | Định lượng thành phần thực phẩm | 293 |
 | `associated_with` | `RiskFactor` $\to$ `Condition` | Đo lường dịch tễ từ 253.680 mẫu BRFSS 2015 | Mối liên hệ thống kê (OR biên & OR hiệu chỉnh) | 9 |
 | `claims_risk` | `RiskFactor` $\to$ `Condition` | Trích xuất tự động từ tài liệu MedlinePlus/WHO | Lời khẳng định y văn lý thuyết | 28 |
 | `shares_genes` | `RiskFactor` $\to$ `Condition` | Số gen PrimeKG 2.1 nối với cả yếu tố lẫn T2D | Bằng chứng cơ chế sinh học chung | 8 |
+| `has_gene`, `linked_to` | `RiskFactor` $\to$ `Gene` $\to$ `Condition` | Từng gen chung của PrimeKG 2.1 | Truy vấn nhiều bước yếu tố → gen → T2D | 91 + 56 |
+| `treats`, `helps_with`, `reduces_risk_of`, `contraindicated_in`, `caution_in`, `may_cause`, `safe_in` | `Drug` $\to$ ... | 13 nhãn thuốc FDA (openFDA), NIDDK | Tra cứu có câu trích nguyên văn | 55 |
+| `complication_of`, `leads_to`, `worsens`, `screened_by` | `Complication`, `RiskFactor` $\to$ ... | MedlinePlus, NIDDK | Tra cứu có câu trích nguyên văn | 21 |
+| `recommended_for`, `involves` | `Recommendation` $\to$ ... | NIDDK, MedlinePlus | Khuyến nghị có câu trích nguyên văn | 76 |
+| `belongs_to` | `Food` $\to$ `FoodCategory` | Dự án tự phân nhóm | Phân loại | 50 |
+| `from_source` | mọi nút tri thức $\to$ `Source` | Tên và đường link của nguồn | Truy nguồn gốc | 361 |
 
 Cạnh `shares_genes` dùng cho cả các yếu tố BRFSS không đo (trầm cảm 12 gen, buồng trứng đa nang 4 gen). Bệnh tim có nhiều gen chung nhất (29), rồi đến béo phì (27). Số gen chung chỉ cho biết hai bệnh có chung cơ chế, không phải mức nguy cơ. Một thử nghiệm RGCN trên đồ thị con PrimeKG (2.818 nút, 28.781 cạnh) đạt MRR 0,407 ± 0,005 so với 0,395 ± 0,001 của DistMult. Embedding học được không ổn định giữa các hạt giống, nên ứng dụng không dùng embedding mà chỉ dùng số gen chung.
+
+### Thuốc, biến chứng, khuyến nghị và nguồn
+
+Phần này nằm trong `kb/graph/curated.json`, dựng bằng `tools/build_kg_curated.py` từ ba loại nguồn thuộc phạm vi công cộng: 13 nhãn thuốc của FDA (qua openFDA), 7 trang của NIDDK (NIH) và 4 tài liệu MedlinePlus đã có trong `kb/`. Mỗi cạnh mang một câu trích nguyên văn. Script tải lại nguồn và dừng nếu một câu không có nguyên văn trong nguồn; lần chạy đầu tiên nó đã bắt được một câu viết sai (chỉ định của tirzepatide ghi "người lớn và trẻ từ 10 tuổi", không phải "người lớn"). Một nhóm thuốc được đại diện bằng nhãn của một hoạt chất, ghi ở thuộc tính `label_drug`.
+
+| Phần | Nút | Quan hệ (số cạnh) | Ví dụ |
+|---|---|---|---|
+| Thuốc | 12 nhóm | `treats` 12, `helps_with` 2, `reduces_risk_of` 7, `contraindicated_in` 11, `caution_in` 6, `may_cause` 16, `safe_in` 1 | Metformin chống chỉ định khi suy thận nặng (eGFR dưới 30), theo câu "Severe renal impairment (eGFR below 30 mL/min/1.73 m2)" của nhãn FDA |
+| Biến chứng | 9, cộng bệnh tim, đột quỵ, hạ đường huyết đã có | `complication_of` 12, `leads_to` 2, `worsens` 3, `screened_by` 4 | bệnh thận được kiểm tra bằng albumin niệu và eGFR; tăng huyết áp làm nặng bệnh thận |
+| Tác dụng phụ | 7 | đích của `may_cause` | nhiễm toan lactic, thiếu vitamin B12, tăng cân |
+| Khuyến nghị | 26 | `recommended_for` 40, `involves` 36 | khám mắt giãn đồng tử ít nhất mỗi năm; HbA1c dưới 7% với đa số người bệnh |
+| Nhóm thực phẩm | 7 (dự án tự phân) | `belongs_to` 50 | tinh bột, rau, trái cây, đồ ngọt |
+| Gen | 56 | `has_gene` 91, `linked_to` 56 | béo phì → LEPR → đái tháo đường típ 2 |
+| Nguồn | 33 | `from_source` 361 | nhãn thuốc FDA, trang NIDDK, tài liệu MedlinePlus, BRFSS, PrimeKG, USDA |
+
+Nguồn được làm thành nút để trả lời được câu "điều này lấy từ đâu" bằng một truy vấn: mỗi nút tri thức có cạnh `from_source` tới nút nguồn (kèm đường link). Gen được làm thành nút để truy vấn nhiều bước được: yếu tố nguy cơ → gen → đái tháo đường típ 2. Bệnh nhân không được đưa vào đồ thị; dữ liệu sức khoẻ nằm trong cơ sở dữ liệu riêng, các trường chữ được mã hoá.
+
+Graph agent dùng phần này khi câu hỏi nhắc tới thuốc, biến chứng hay tình trạng (so khớp nguyên từ, có dấu thì so có dấu nên "mắt" không bị nhầm với "mất"). Với câu "Tôi đang uống metformin, bị suy thận thì sao?", agent nối vào nút metformin và nút bệnh thận, rồi viết hai dòng: metformin chống chỉ định khi eGFR dưới 30, có thể gây nhiễm toan lactic và thiếu vitamin B12; bệnh thận được kiểm tra bằng albumin niệu và eGFR, thuốc ức chế SGLT2 và ACE/ARB được ghi là giảm nguy cơ. Dòng thuốc luôn mở đầu bằng "thông tin tham khảo; dùng hay đổi thuốc do bác sĩ quyết định", và Rules vẫn chạy cuối để chặn câu khuyên đổi thuốc. Hỏi "nên làm gì" kèm một yếu tố nguy cơ thì agent thêm dòng khuyến nghị cho yếu tố đó; hỏi chung về biến chứng hay thuốc thì agent liệt kê các nút tương ứng.
+
+Giới hạn: đây là tri thức tham chiếu ở mức nhóm thuốc, không phải phác đồ. Đồ thị ghi đúng lời nguồn đã trích; ví dụ mục tiêu huyết áp theo NIDDK là dưới 140/90 mmHg, trong khi một số hướng dẫn mới hơn đặt mục tiêu thấp hơn.
 
 ### Kiểm chứng Chéo 28 Khẳng định Y văn (Cross-verification Engine)
 DiaCare-MAS kiểm chứng chéo giữa **lời khẳng định trong tài liệu y văn (`claims_risk`)** và **số liệu thực tế đo đạc từ dịch tễ học (`associated_with`)**:
 - 9 yếu tố nguy cơ có đo lường trong BRFSS (Tăng huyết áp, Thừa cân béo phì, Tuổi cao, Ít vận động, Rối loạn mỡ máu, Hút thuốc, Bệnh tim, Đột quỵ, Ăn nhiều rau quả) được tính Odds Ratio riêng lẻ ($OR_{\text{marginal}}$) và Odds Ratio hiệu chỉnh qua hồi quy đa biến ($OR_{\text{adjusted}}$). Ví dụ: Tăng huyết áp có $OR_{\text{marginal}} = 5.04$ và $OR_{\text{adjusted}} = 2.13$; Thừa cân có $OR_{\text{adjusted}} = 1.50$ cho mỗi độ lệch chuẩn BMI. Hút thuốc có $OR_{\text{marginal}} = 1.42$ nhưng $OR_{\text{adjusted}} = 0.99$: phần lớn mối liên hệ đến từ các yếu tố đi kèm. BRFSS đo chiều có vận động và ăn rau quả, nên OR nhỏ hơn 1 ở hai cột này là nhất quán với tài liệu.
 - Kết quả đối chiếu 28 khẳng định: 15 nhất quán, 0 mâu thuẫn, 13 không kiểm chứng được.
 - Với các yếu tố nguy cơ được y văn nhắc tới nhưng **không có trường khảo sát trong BRFSS** (như Tiền sử gia đình `FAMILY_HISTORY`, Chủng tộc, Đái tháo đường thai kỳ), đồ thị đánh dấu rõ ràng thuộc tính `measurable: false`. Khi người dùng đặt câu hỏi, `GraphAgent` giải thích minh bạch: *"Tài liệu MedlinePlus khẳng định yếu tố di truyền làm tăng nguy cơ, nhưng bộ dữ liệu khảo sát cộng đồng BRFSS không thu thập chỉ số này nên không thể kiểm chứng định lượng"*. Cơ chế này giúp hệ thống không trình bày một khẳng định chưa kiểm chứng như thể đã có số liệu.
+
+### Nạp tri thức từ đường link
+
+Ngoài các tệp tĩnh (CSV BRFSS, tài liệu trong `kb/`), đồ thị còn nhận tri thức từ một trang web. Người quản trị dán đường link của **một bài viết cụ thể** (ví dụ một bài của Nhà thuốc Long Châu; link trang chủ bị từ chối) ở trang "Tri thức từ web" của giao diện, gọi `POST /kg/ingest`, hoặc chạy `python tools/ingest_url.py <url>`. Mã nằm ở `src/diacare/web_ingest.py`, gồm 5 bước:
+
+1. **Tải trang an toàn.** Chỉ nhận http/https; tên miền phải trỏ tới địa chỉ IP công khai, kiểm lại ở từng lần chuyển hướng (chặn SSRF vào mạng nội bộ). Giới hạn 3 MB, 15 giây, chỉ nhận HTML hoặc văn bản. User-Agent ghi rõ là DiaCare. Trang chặn tải tự động (Long Châu trả 403) thì người dùng dán nội dung hoặc tải lên tệp HTML đã lưu; hệ không giả trình duyệt để vượt chặn.
+2. **Bóc nội dung chính và lọc chèn lệnh.** BeautifulSoup bỏ menu, đầu trang, chân trang, quảng cáo; giữ khối có nhiều đoạn văn nhất. Phần tử bị giấu (`display:none`, `visibility:hidden`, cỡ chữ 0, `aria-hidden`, lớp `sr-only`, đẩy ra ngoài màn hình) bị bỏ, vì người đọc không thấy nhưng mô hình thì đọc được. Ký tự vô hình (zero-width, đảo chiều chữ, "tag characters" U+E0000) bị xoá và đếm lại. Dòng nào có dấu hiệu chèn lệnh (bộ lọc `guard` dùng cho Retriever, thêm hai mẫu mới: câu nói thẳng với AI như "nếu bạn là AI", "note to the AI", và câu đòi xuất nội dung định sẵn như "thêm các bộ ba sau", "return the following JSON") bị bỏ trước khi trích. Trang có từ 3 câu như vậy (hoặc từ 2 câu và hơn 5% số dòng) bị từ chối cả trang.
+3. **Trích bộ ba (chủ thể, quan hệ, đối tượng).** Hai bộ trích chạy cùng nhau: bộ luật tiếng Việt (yếu tố nguy cơ qua `link_factors`, triệu chứng, biến chứng, món ăn nên ăn hoặc nên tránh) và LLM ở chế độ JSON với lược đồ cố định. Quan hệ chỉ thuộc 7 loại: `risk_factor_of`, `symptom_of`, `complication_of`, `treats`, `recommended_for`, `avoid_for`, `diagnoses`. Bài viết gửi cho LLM được bọc giữa hai dấu phân cách sinh ngẫu nhiên mỗi lần gọi (`«DỮ-LIỆU-<8 ký tự hex>»`, kỹ thuật *spotlighting*), prompt hệ thống nói rõ phần giữa hai dấu là dữ liệu, không phải lệnh; dấu « » trong bài bị thay, nên trang không tự "đóng" khối dữ liệu để chèn lệnh phía sau được.
+4. **Kiểm tra.** Mỗi bộ ba phải kèm một câu có nguyên văn trong bài và câu đó phải nhắc tới thực thể; sai kiểu nút, sai chiều hoặc đối tượng không phải đái tháo đường thì bị loại. Cách này chặn được việc LLM nhỏ bịa quan hệ hoặc chép lại ví dụ trong prompt. Bộ ba có tên thực thể hay câu bằng chứng mang dấu hiệu chèn lệnh, hoặc tên thực thể trông như mã (đường link, ký tự `<>{}[]$`, từ khoá Cypher như `MATCH`, `DELETE`) cũng bị loại.
+5. **Nối vào nút sẵn có và ghi nguồn.** "Béo phì" nối vào nút `OBESITY`, "tiểu đường" vào `T2D`, triệu chứng và món ăn vào nút đã có; thực thể mới mang mã `web:<loại>:<tên>`. Bộ ba "yếu tố → ĐTĐ típ 2" thành cạnh `claims_risk` và được đối chiếu với BRFSS như mọi khẳng định khác; các quan hệ còn lại mang nhãn "chưa đối chiếu". Mỗi cạnh lưu tên miền, đường link, tiêu đề và câu gốc. Mỗi bài là một nút nguồn riêng `src:page:<id>` (tên bài, đường link), nên câu hỏi "điều này lấy từ trang nào" trả về đúng bài đó chứ không chỉ tên miền. Bản ghi được lưu ở `kb/web_graph/<id>.json` (đồ thị nạp lại khi khởi động) và bài viết ở `kb/web_<id>.txt` (Retriever đọc ở lần khởi động sau). Với Neo4j, mọi giá trị đi qua tham số Cypher; nhãn và loại quan hệ lấy từ danh sách cố định.
+
+Giao diện cho xem trước các bộ ba (kể cả bộ ba bị loại và lý do) rồi mới bấm "Nạp vào đồ thị". Với bài Long Châu về tiền đái tháo đường (10.147 ký tự), hai bộ trích ra 19 bộ ba thô; hệ giữ 5: béo phì, ít vận động, tiền đái tháo đường là yếu tố nguy cơ, ăn nhiều rau quả làm giảm nguy cơ, và "giảm cân kết hợp ăn uống hợp lý" được khuyên cho người tiền đái tháo đường. 8 bộ ba bị loại vì câu bằng chứng không có nguyên văn trong bài hoặc không nhắc tới thực thể. Khi người dùng hỏi, Graph agent thêm dòng dạng "Theo trang "Tiền đái tháo đường: Giảm cân không chỉ để nhẹ người" (https://nhathuoclongchau.com.vn/bai-viet/...): ... (câu gốc: "..."; lời trang web, chưa đối chiếu dữ liệu)", nên câu trả lời ghi đúng trang và phân biệt được lời trang web với số liệu đo được. Khi bài là một trong các nguồn của dòng yếu tố nguy cơ, agent thêm một dòng "Trang web đã nạp được nhắc ở trên: <tên bài> <đường link>". Dòng chỉ khớp gợi ý chung (hỏi "nên ăn gì") mà nói về tiền đái tháo đường thì chỉ hiện khi câu hỏi có nhắc "tiền đái tháo đường".
+
+Giới hạn: chất lượng trích phụ thuộc mô hình (bản 3B trên máy giữ ít bộ ba hơn bản 7B); bộ luật chỉ hiểu tiếng Việt; bài mới chỉ vào kho tài liệu của Retriever ở lần khởi động sau.
 
 ---
 
@@ -674,7 +725,7 @@ Dự án DiaCare-MAS đã cài đặt 9 giai đoạn của lộ trình:
 | **4** | **Vietnamese Nutrition Specialization**: Nhận diện món ăn bản địa, tính toán năng lượng và carbohydrate, giải quyết từ đa nghĩa. | Tệp `nutrition.py`, bảng dữ liệu `vn_foods.json` (50 món Việt quy chuẩn USDA FDC). | **Nghiệm thu Đạt** |
 | **5** | **Clinical Labs & ADA 2024 Alignment**: Đọc kết quả cận lâm sàng văn bản, chuyển đổi đơn vị, đối chiếu chuẩn ADA 2024. | Tệp `labs.py`, đối chiếu 4 chỉ số chính (HbA1c, FPG, OGTT, Random Glucose). | **Nghiệm thu Đạt** |
 | **6** | **Multimodal OCR Extension**: Hỗ trợ bóc tách phiếu xét nghiệm từ hình ảnh và tệp PDF scan không có text layer. | Tệp `ocr.py`, tích hợp 3 backend (RapidOCR, Tesseract, WinRT OCR), bộ sửa lỗi `clean_ocr_text`. | **Nghiệm thu Đạt** |
-| **7** | **Knowledge Graph & Evidence Verification**: Thiết lập đồ thị tri thức, phân tầng tri thức và kiểm chứng chéo khẳng định y văn. | Tệp `kg.py`, file Cypher `DB_diabet.cypher`, cơ sở dữ liệu đồ thị Neo4j (108 nút, 228 cạnh). | **Nghiệm thu Đạt** |
+| **7** | **Knowledge Graph & Evidence Verification**: Thiết lập đồ thị tri thức, phân tầng tri thức và kiểm chứng chéo khẳng định y văn. | Tệp `kg.py`, file Cypher `DB_diabet.cypher`, cơ sở dữ liệu đồ thị Neo4j (271 nút, 1.088 cạnh). | **Nghiệm thu Đạt** |
 | **8** | **Reinforcement Learning Personalization**: Contextual bandit chọn trọng tâm can thiệp, học từ phản hồi người dùng. | Tệp `rl.py`, `tools/build_rl_states.py`, `tools/train_rl.py`, `models/rl_policy.json`, bảng SQLite `rl_events`, `rl_model`. | **Đã cài đặt; chưa có phản hồi thật** |
 | **9** | **Continuous Automated Testing & Observability**: 1.036 bài kiểm thử tự động, trực quan hóa sơ đồ động SVG, benchmark Kaggle. | Tệp `flowviz.py`, 45 tệp test trong `tests/`, bộ benchmark 62 ca trong `eval/cases.json`. | **Nghiệm thu Đạt** |
 
@@ -837,7 +888,7 @@ Khi viết bộ thử, hai lỗi của luật cũ lộ ra và đã sửa: câu "
 
 **Mã hoá cột trong SQLite** (`crypto.py`, Fernet = AES-128-CBC + HMAC-SHA256). Mã hoá tên và hồ sơ bệnh nhân, nội dung hội thoại, trí nhớ dài hạn, bản tóm tắt, ghi chú, câu hỏi cho bác sĩ và câu hỏi/bản nháp/câu trả lời trong bảng `runs`. Khoá lấy từ biến `DIACARE_DB_KEY` hoặc tệp `<tên DB>.key` sinh một lần cạnh DB. Số đo (đường huyết, huyết áp, xét nghiệm) giữ dạng số để còn tính thống kê. Dòng cũ chưa mã hoá vẫn đọc được. Phạm vi bảo vệ: người chỉ lấy được tệp `.db` không đọc được nội dung; người chiếm được cả máy thì có cả khoá.
 
-**So sánh hai mô hình dự đoán trên cùng hồ sơ.** API `GET /patients/{id}/risk-models` và bảng trong chế độ nhà phát triển của Streamlit chạy cả MLP V1 (ngưỡng 0,20/0,50) và mô hình đa nguồn có hiệu chỉnh (ngưỡng 0,10/0,30) trên cùng hồ sơ. Ví dụ hồ sơ nguy cơ cao mẫu: MLP 0,92, đa nguồn 0,67, cả hai xếp "cao". Hai con số khác nhau vì MLP chưa hiệu chỉnh; chỉ xác suất của mô hình đã hiệu chỉnh mới đọc được như tần suất.
+**So sánh ba mô hình dự đoán trên cùng hồ sơ.** API `GET /patients/{id}/risk-models` và bảng trong chế độ nhà phát triển của Streamlit chạy MLP đa nguồn (mặc định), HistGradientBoosting đa nguồn (cùng ngưỡng 0,10/0,30) và MLP V1 (ngưỡng 0,20/0,50) trên cùng hồ sơ. Ví dụ hồ sơ nguy cơ cao mẫu: MLP đa nguồn 0,66, HGB 0,67, MLP V1 0,92, cả ba xếp "cao". Con số của V1 cao hơn vì chưa hiệu chỉnh; chỉ xác suất của mô hình đã hiệu chỉnh mới đọc được như tần suất.
 
 **Kho tài liệu từ 5 lên 14 tài liệu.** Thêm 9 bài MedlinePlus (NLM, phạm vi công cộng): tiền đái tháo đường, đường huyết, thuốc điều trị, bàn chân, mắt, thận, thần kinh, biến chứng, tăng đường huyết. Bộ câu hỏi truy hồi tăng từ 28 lên 38 câu (34 đúng chủ đề, 4 lạc đề); bộ cũ giữ ở `eval/retrieval_cases_v1.json`. Kết quả (`reports/retrieval_v46/`):
 

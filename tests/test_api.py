@@ -456,8 +456,8 @@ def test_risk_models_compares_mlp_and_multisource(client):
     r = client.get(f"/patients/{pid}/risk-models", headers=auth)
     assert r.status_code == 200
     body = r.json()
-    assert [m["kind"] for m in body["models"]] == ["v1", "multisource"]
-    assert body["current"] == "multisource"
+    assert [m["kind"] for m in body["models"]] == ["dl", "v1", "multisource"]
+    assert body["current"] == "dl"
     assert client.get(f"/patients/{pid}/risk-models").status_code == 401
 
 

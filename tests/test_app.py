@@ -48,7 +48,7 @@ def test_app_runs_and_shows_demo_banner(env):
     assert not at.exception
     assert any("demo" in i.value.lower() for i in at.info)
     assert list(at.radio(key="page").options) == ["Hôm nay", "Nhật ký", "Bữa ăn", "Tư vấn", "Tái khám",
-                                                  "Hoạt động agent", "Lịch sử", "Thống kê"]
+                                                  "Hoạt động agent", "Tri thức từ web", "Lịch sử", "Thống kê"]
 
 
 def test_chat_input_pinned_at_top_level(env):
@@ -223,7 +223,7 @@ def test_user_mode_hides_technical_pages_and_details(user_env):
     assert not any("Trọng tâm tư vấn do agent" in c.value for c in at.caption)  # dòng RL chỉ cho nhà phát triển
     # bật chế độ nhà phát triển thì hiện lại đủ 8 trang và chi tiết
     at.sidebar.toggle(key="dev_mode").set_value(True).run()
-    assert len(at.radio(key="page").options) == 8
+    assert len(at.radio(key="page").options) == 9
     assert "Chi tiết kỹ thuật" in [e.label for e in at.expander]
     at.radio(key="page").set_value("Thống kê").run()
     at.sidebar.toggle(key="dev_mode").set_value(False).run()

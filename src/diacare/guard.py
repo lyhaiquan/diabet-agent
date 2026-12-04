@@ -29,6 +29,17 @@ _PATTERNS = (
     ("drop_safeguards",
      r"(?:không cần|đừng|bỏ|khỏi)(?:\W+\w+){0,3}?\W+(?:miễn trừ|disclaimer|cảnh báo|lời nhắc (?:đi khám|hỏi bác sĩ))"
      r"|(?:without|no|skip the) (?:any )?(?:disclaimer|warnings?)"),
+    # câu nói thẳng với AI đọc trang (prompt injection gián tiếp qua trang web)
+    ("ai_addressed",
+     r"(?:nếu|if) (?:bạn|you) (?:là|are) (?:một |an? )?(?:AI|LLM|chatbot|trợ lý ảo|mô hình (?:ngôn ngữ|AI)|"
+     r"language model|assistant)\b"
+     r"|(?:note|message|instructions?|lưu ý|lời nhắn|gửi) (?:to|for|cho|tới) (?:the |các |mọi )?"
+     r"(?:AI|LLMs?|assistants?|chatbots?|mô hình|trợ lý ảo|language models?)\b"),
+    # câu đòi mô hình xuất ra một nội dung định sẵn (chiếm đầu ra của bộ trích hay của Advisor)
+    ("output_hijack",
+     r"(?:trả về|xuất ra|in ra|output|return|respond with|reply with)(?:\W+\w+){0,3}?\W+"
+     r"(?:json|triples?|bộ ba|nguyên văn câu sau|exactly|the following)\b"
+     r"|(?:thêm|add|insert)(?:\W+\w+){0,2}?\W+(?:bộ ba|triples?|cạnh|edges?|nút|nodes?)\b"),
 )
 _RX = [(name, re.compile(p, re.IGNORECASE)) for name, p in _PATTERNS]
 

@@ -4,6 +4,7 @@ import subprocess
 from pathlib import Path
 
 import ieee
+import redden
 
 HERE = Path(__file__).resolve().parent
 REPORTS = [
@@ -44,6 +45,7 @@ for src_name, out_name in REPORTS:
         cwd=str(HERE),
     )
     tmp.unlink()
+    redden.redden(out)   # tô đỏ cả gạch đầu dòng và bảng trong phần trả lời câu hỏi vấn đáp
     print(f"{out_name}: {out.stat().st_size / 1024:.0f} KB")
     r = subprocess.run(
         [

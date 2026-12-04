@@ -65,7 +65,70 @@ LABELS = {
 FIELDS = tuple(FEATURE_RANGES)
 # Người bệnh chỉ thấy 4 trang; ba trang kỹ thuật chỉ hiện ở chế độ nhà phát triển (DIACARE_DEV=1 hoặc nút gạt).
 USER_PAGES = ("Hôm nay", "Nhật ký", "Bữa ăn", "Tư vấn", "Tái khám")
-DEV_PAGES = ("Hoạt động agent", "Lịch sử", "Thống kê")
+DEV_PAGES = ("Hoạt động agent", "Tri thức từ web", "Lịch sử", "Thống kê")
+
+
+def render_web_kg(base):
+    """Dán một đường link (ví dụ bài Long Châu, Vinmec, MedlinePlus): hệ tải trang, trích bộ ba, người dùng duyệt rồi
+    nạp vào đồ thị tri thức đang chạy (networkx hoặc Neo4j)."""
+    from pathlib import Path
+
+    from diacare import web_ingest as w
+    st.subheader("Nạp tri thức từ đường link vào đồ thị")
+    st.caption("Hệ tải trang, bóc nội dung chính, bỏ câu có dấu hiệu chèn lệnh, rồi trích bộ ba (chủ thể, quan hệ, "
+               "đối tượng). Mỗi bộ ba phải kèm một câu có nguyên văn trong bài; thực thể được nối vào nút sẵn có "
+               "(ĐTĐ típ 2, yếu tố nguy cơ, triệu chứng, món ăn). Cạnh lấy từ web là lời của trang, được ghi nguồn.")
+    if base.graph_agent is None:
+        st.warning("Đồ thị tri thức đang tắt (DIACARE_FEATURES không có kg).")
+        return
+    url = st.text_input("Đường link", placeholder="https://nhathuoclongchau.com.vn/bai-viet/...")
+    with st.expander("Trang chặn tải tự động? Dán nội dung hoặc tải tệp HTML đã lưu"):
+        pasted = st.text_area("Nội dung bài viết", height=150)
+        up = st.file_uploader("Tệp HTML / TXT", type=["html", "htm", "txt"])
+    extractor = st.radio("Cách trích", ("both", "rules", "llm"), horizontal=True,
+                         format_func={"both": "Luật + LLM", "rules": "Chỉ luật", "llm": "Chỉ LLM"}.get)
+    if st.button("Trích xuất", type="primary", disabled=not (url or pasted or up)):
+        llm = None if extractor == "rules" else base.llm
+        with st.spinner("Đang tải và trích bộ ba (LLM 3B mất khoảng 10 giây cho mỗi 2.500 ký tự)..."):
+            try:
+                raw = up.getvalue().decode("utf-8", errors="replace") if up else pasted
+                if raw:
+                    rec = w.ingest_text(raw, url or (up.name if up else "dan-noi-dung"), llm=llm,
+                                        foods=w.load_foods(), extractor=extractor)
+                else:
+                    rec = w.ingest_url(url, llm=llm, foods=w.load_foods(), extractor=extractor)
+                st.session_state["web_kg_rec"] = rec
+            except w.IngestError as e:
+                st.error(str(e))
+    rec = st.session_state.get("web_kg_rec")
+    if rec:
+        st.markdown(f"**{rec['title'] or rec['url']}**  \n{rec['url']}")
+        st.caption(f"Bộ trích: {rec['extractor']} · {rec['chars']:,} ký tự · {rec['n_raw']} bộ ba thô → giữ "
+                   f"{len(rec['triples'])}, loại {len(rec['rejected'])} · bỏ {rec['injected_lines_dropped']} dòng "
+                   "nghi chèn lệnh".replace(",", "."))
+        st.dataframe([{"Chủ thể": t["s_name"], "Quan hệ": w.REL_VI.get(t["relation"], t["relation"]),
+                       "Đối tượng": t["o_name"], "Nút": f"{t['s_id']} → {t['o_id']}", "Câu gốc": t["evidence"]}
+                      for t in rec["triples"]], hide_index=True, use_container_width=True)
+        if rec["rejected"]:
+            with st.expander(f"{len(rec['rejected'])} bộ ba bị loại và lý do"):
+                st.dataframe([{"Chủ thể": t.get("subject"), "Quan hệ": t.get("relation"),
+                               "Đối tượng": t.get("object"), "Lý do": t["reason"]} for t in rec["rejected"]],
+                             hide_index=True, use_container_width=True)
+        if rec["triples"] and st.button(f"Nạp {len(rec['triples'])} bộ ba vào đồ thị"):
+            kb_dir = Path(os.environ.get("DIACARE_KB") or ROOT / "kb")
+            res = w.commit_record(rec, base.graph_agent, kb_dir)
+            st.success(f"Đã thêm {res['edges_added']} cạnh vào đồ thị ({res['backend']}). Hỏi thử ở trang Tư vấn; "
+                       "nội dung bài được Retriever đọc ở lần khởi động sau.")
+            st.session_state.pop("web_kg_rec", None)
+            if res["backend"] == "neo4j":
+                from diacare.kg import WEB_CYPHER
+                st.code(WEB_CYPHER.strip(), language="cypher")
+    srcs = w.load_records(Path(os.environ.get("DIACARE_KB") or ROOT / "kb"))
+    if srcs:
+        st.markdown("**Các trang đã nạp**")
+        st.dataframe([{"Trang": r["domain"], "Tiêu đề": r.get("title", ""), "Ngày tải": r.get("fetched"),
+                       "Bộ ba": len(r.get("triples", [])), "Link": r["url"]} for r in srcs],
+                     hide_index=True, use_container_width=True)
 
 
 def dev_mode():
@@ -505,14 +568,15 @@ def render_chat(store, base, patient_id):
         band = risk_band(base.predictor.predict(patient["profile"]))
         st.caption(f"Bệnh nhân: #{patient['id']} {patient['name']} · hồ sơ nguy cơ {band} · "
                    f"Phiên {st.session_state['session_id']} · Đổi bệnh nhân hoặc lưu hồ sơ mới ở thanh bên")
-        with st.expander("So sánh hai mô hình dự đoán trên hồ sơ này"):
+        with st.expander("So sánh các mô hình dự đoán trên hồ sơ này"):
             rows = compare_models(ROOT / "models", patient["profile"])
             st.table([{"Mô hình": r["name"], "Dữ liệu học": r["trained_on"],
                        "Xác suất": f"{r['probability']:.1%}", "Mức": r["band"],
                        "Đã hiệu chỉnh": "có" if r["calibrated"] else "chưa"} for r in rows])
-            st.caption("Hai mô hình xếp hạng người dùng gần như nhau (AUC 0,83). Xác suất của MLP chưa hiệu chỉnh "
-                       "(ECE 0,23) nên dùng ngưỡng 0,20 / 0,50; bản đa nguồn (ECE 0,004) dùng 0,10 / 0,30 và là bản "
-                       "mặc định. Chạy cả hệ bằng MLP: đặt DIACARE_PREDICTOR=v1.")
+            st.caption("Ba mô hình xếp hạng người dùng gần như nhau (AUC 0,83). Bản mặc định là MLP học sâu đa nguồn "
+                       "đã hiệu chỉnh (ECE 0,004), dùng ngưỡng 0,10 / 0,30; HGB đa nguồn là mốc so sánh. Xác suất "
+                       "MLP V1 chưa hiệu chỉnh (ECE 0,23) nên dùng ngưỡng 0,20 / 0,50. Đổi mô hình: "
+                       "DIACARE_PREDICTOR=multisource hoặc v1.")
     else:
         st.caption("Hỏi về ăn uống, vận động, thuốc, kết quả xét nghiệm. Trợ lý không chẩn đoán và không khuyên "
                    "đổi thuốc; mọi thay đổi điều trị cần hỏi bác sĩ.")
@@ -833,6 +897,8 @@ def main():
         render_chat(store, base, patient_id)
     elif page == "Hoạt động agent":
         render_agents(store)
+    elif page == "Tri thức từ web":
+        render_web_kg(base)
     elif page == "Lịch sử":
         render_history(store)
     else:

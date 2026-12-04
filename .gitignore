@@ -28,3 +28,7 @@ kaggle/rgcn_kernel/
 .env
 
 !data/rl_demo/
+
+# Tri thức nạp từ web (tools/ingest_url.py): nội dung bài thuộc bản quyền của trang, chỉ giữ trên máy
+kb/web_*.txt
+kb/web_graph/

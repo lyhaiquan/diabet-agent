@@ -40,7 +40,7 @@ Không cần đọc trước, nhưng nên biết có gì:
 
 - `kb/`: tài liệu y khoa (MedlinePlus, WHO) mà Retriever tìm trong đó. `kb/graph/`, `kb/rl/`: dữ liệu cho đồ thị tri thức và RL.
 - `data/nutrition/`: `vn_foods.json` (50 món Việt, USDA) và `calo_khay_carb.csv` (tinh bột 65 món cho Agent bữa ăn).
-- `models/`: mô hình dự đoán nguy cơ (`predictor_ms.joblib`), chính sách RL (`rl_policy.json`), bảng Q của Coach (`q_coach.json`).
+- `models/`: mô hình dự đoán nguy cơ (`predictor_dl.joblib`: MLP học sâu, mặc định; `predictor_ms.joblib`: HGB làm mốc), chính sách RL (`rl_policy.json`), bảng Q của Coach (`q_coach.json`).
 - `data/diacare.db`: cơ sở dữ liệu thật của bạn (kèm `diacare.db.key`). **Không mở để thử nghiệm**; test dùng DB tạm.
 - `services/calo_khay/`: mã Calo Khay (nhận diện món trên ảnh khay), chép từ đồ án Xử lý ảnh số. Không cần đọc để hiểu DiaCare: nó chạy thành dịch vụ riêng, DiaCare chỉ gọi `POST /api/scan` trong `meal_scan.py`.
 - `tools/`: script sinh ra các tệp trên, ví dụ `build_carb_table.py`, `train_multisource.py`, `kg_neo4j.py`, `kaggle_llm.py` (bật/tắt 7B trên Kaggle), `critic_rescore.py`.
@@ -98,7 +98,7 @@ Mỗi cành độc lập; đọc cành nào khi cần. Cột "Ghi vào" là trư
 | Memory | `memory.py`, `MemoryAgent` | `state.memory` | trích dị ứng, thuốc, chẩn đoán bằng luật; tóm tắt lịch sử dài (`SummaryCache`) |
 | Lab | `labs.py`, `LabAgent` | `state.labs` | xét nghiệm trong câu hỏi được lưu luôn |
 | Journal | `journal.py`, `JournalAgent` (dòng 405) | `state.journal` | tóm tắt kèm nhận định sẵn, vì mô hình 3B hay tự so sai |
-| Predictor | `predictor.py` | `state.risk` | mô hình đa nguồn đã hiệu chỉnh |
+| Predictor | `predictor.py` | `state.risk` | MLP học sâu đa nguồn đã hiệu chỉnh |
 | Retriever | `retriever.py` | `state.docs` | sbert, tuỳ chọn BM25 + RRF |
 | Graph | `kg.py`, `GraphAgent` | `state.kg` | Neo4j hoặc networkx trong bộ nhớ |
 | Nutrition | `nutrition.py`, `NutritionAgent` | `state.nutrition` | xử lý từ đa nghĩa ("đường") |

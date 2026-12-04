@@ -181,7 +181,7 @@ class Orchestrator:
                     raise res[name][2]
 
             state.risk = res["predictor"][0]
-            kind = "mô hình đa nguồn" if getattr(self.predictor, "kind", "") == "multisource" else "MLP"
+            kind = {"dl": "MLP học sâu đa nguồn", "multisource": "HGB đa nguồn"}.get(getattr(self.predictor, "kind", ""), "MLP V1")
             step("Predictor", f"{kind} trên 21 chỉ số hồ sơ: {state.risk:.1%} → nguy cơ {risk_band(state.risk)}",
                  ms=res["predictor"][1])
             state.messages.append(make_message(

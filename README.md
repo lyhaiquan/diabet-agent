@@ -153,7 +153,7 @@ Nutrition) chạy song song bằng luồng (`DIACARE_PARALLEL=0` để chạy tu
 - **Hồ sơ bệnh nhân, phiên hội thoại, lịch sử, thống kê** lưu trong SQLite. Các cột chữ chứa thông tin sức khoẻ (tên,
   hồ sơ, hội thoại, trí nhớ, ghi chú, câu hỏi và câu trả lời trong log) được mã hoá Fernet; khoá ở `DIACARE_DB_KEY` hoặc
   tệp `<tên DB>.key` sinh một lần cạnh DB. Mã hoá bảo vệ khi lộ riêng tệp `.db`, không bảo vệ khi lộ cả máy.
-- **So sánh hai mô hình dự đoán** trên cùng hồ sơ: MLP bản cũ và mô hình đa nguồn đã hiệu chỉnh
+- **So sánh ba mô hình dự đoán** trên cùng hồ sơ: MLP đa nguồn (mặc định), HistGradientBoosting đa nguồn và MLP bản cũ
   (`GET /patients/{id}/risk-models`, hoặc bảng trong chế độ nhà phát triển).
 - **Câu chào hỏi** được trả lời ngay, không dự đoán nguy cơ và không gọi LLM. Lời nhắc nguy cơ cao chỉ hiện một lần mỗi phiên,
   trừ khi người dùng hỏi thẳng.
@@ -177,11 +177,12 @@ Model 3B (`qwen2.5:3b`) nhẹ hơn, đủ để thử luồng. Lần chạy đ�
 
 ```bash
 python tools/build_multisource.py   # gộp về 21 chỉ số -> data/multisource/*.parquet
-python tools/train_multisource.py   # huấn luyện, so với mô hình cũ, hiệu chỉnh -> models/predictor_ms.joblib
+python tools/train_multisource.py   # so 4 mô hình với mô hình cũ, HGB hiệu chỉnh -> models/predictor_ms.joblib
+python tools/train_dl.py            # MLP học sâu (mặc định), hiệu chỉnh -> models/predictor_dl.joblib
 python tools/train_aux_models.py    # kiểm tra ngoài trên Pima, mô hình triệu chứng UCI 529
 ```
 
-Bản cũ chỉ học BRFSS 2015 (`python src/train_predictor.py`) vẫn dùng được bằng `DIACARE_PREDICTOR=v1`.
+Predictor mặc định là MLP đa nguồn (`DIACARE_PREDICTOR=dl`). HGB dùng bằng `DIACARE_PREDICTOR=multisource`; bản cũ chỉ học BRFSS 2015 (`python src/train_predictor.py`) dùng bằng `DIACARE_PREDICTOR=v1`.
 
 ### Chạy trên máy khác: cần tải những gì
 
@@ -191,7 +192,7 @@ Bản cũ chỉ học BRFSS 2015 (`python src/train_predictor.py`) vẫn dùng �
 |---|---|
 | Kho tài liệu (MedlinePlus, WHO) cho Retriever | `kb/` |
 | Đồ thị tri thức (dựng trong bộ nhớ bằng networkx) | `kb/graph/` |
-| Mô hình dự đoán nguy cơ đã huấn luyện | `models/predictor_ms.joblib`, `models/symptom_model.joblib` |
+| Mô hình dự đoán nguy cơ đã huấn luyện | `models/predictor_dl.joblib`, `models/predictor_ms.joblib`, `models/symptom_model.joblib` |
 | Chính sách RL, bảng Q của Coach, dữ liệu demo | `models/rl_policy.json`, `models/q_coach.json`, `kb/rl/`, `data/rl_demo/` |
 | Bảng dinh dưỡng, bảng tinh bột | `data/nutrition/` |
 | Calo Khay và mô hình nhận diện món (`.pt`, `.npz`) | `services/calo_khay/` |
@@ -610,6 +611,16 @@ theo nguồn gốc**, vì ba nguồn có độ tin cậy khác nhau:
 | `contains` | Food → Nutrient | USDA FoodData Central (`vn_foods.json`) | tra cứu |
 | `associated_with` | RiskFactor → Condition | BRFSS 2015, odds ratio khi xét riêng và khi hiệu chỉnh 21 chỉ số | đo được, là liên hệ chứ không phải nhân quả |
 | `claims_risk` | RiskFactor → Condition | câu trong `kb/` (MedlinePlus, WHO) | lời khẳng định, đem đối chiếu |
+| `shares_genes`, `has_gene`, `linked_to` | RiskFactor → Gene → Condition | PrimeKG 2.1 (56 gen chung) | cơ chế chung, không phải mức nguy cơ |
+| `treats`, `contraindicated_in`, `caution_in`, `may_cause`, `reduces_risk_of`... | Drug → Condition / Complication / AdverseEffect | 13 nhãn thuốc FDA (openFDA), NIDDK | tra cứu, mỗi cạnh có câu trích nguyên văn |
+| `complication_of`, `screened_by`, `worsens`, `leads_to` | Complication ↔ Condition / LabTest / RiskFactor | MedlinePlus, NIDDK | tra cứu, có câu trích |
+| `recommended_for`, `involves` | Recommendation → ... | NIDDK, MedlinePlus (26 khuyến nghị) | tra cứu, có câu trích |
+| `from_source` | mọi nút tri thức → Source | 33 nguồn, kèm đường link | truy nguồn gốc |
+
+Tổng **271 nút (14 nhãn), 1.088 cạnh (23 quan hệ)**, chưa tính bài nạp từ web. Phần thuốc, biến chứng, khuyến nghị
+nằm trong `kb/graph/curated.json`, dựng bằng `python tools/build_kg_curated.py`: script tải lại nguồn và dừng nếu một câu
+trích không có nguyên văn trong nguồn. Graph agent chỉ đọc phần này khi câu hỏi nhắc tới thuốc, biến chứng hay hỏi
+"nên làm gì"; dòng thuốc luôn ghi là thông tin tham khảo, việc dùng hay đổi thuốc do bác sĩ quyết định.
 
 Mỗi cạnh `claims_risk` được đối chiếu với cạnh `associated_with` cùng yếu tố: **nhất quán**, **mâu thuẫn**,
 **không đủ bằng chứng**, hoặc **không kiểm chứng được** khi BRFSS không đo yếu tố đó. Trên `kb/` hiện tại:
@@ -627,12 +638,26 @@ sinh ngẫu nhiên lưu trong `neo4j.local.json` (đã gitignore). Dữ liệu N
 **`neo4j_data/`** ở gốc repo (đã gitignore): tệp lưu nút, cạnh nằm ở `neo4j_data/data/databases/neo4j/`.
 
 **Graph agent** đọc đồ thị khi trả lời, đứng sau Retriever: nối câu hỏi tiếng Việt vào nút yếu tố nguy cơ rồi
-đưa cho LLM một khối "tài liệu nói gì, dữ liệu BRFSS đo được gì, PrimeKG có bao nhiêu gen chung" (tối đa 300 token).
+đưa cho LLM một khối "tài liệu nói gì, dữ liệu BRFSS đo được gì, PrimeKG có bao nhiêu gen chung" (tối đa 400 token).
 Graph agent **bật mặc định** (`DIACARE_FEATURES` không đặt = `default`); nhãn `v2` vẫn là bản không KG để so sánh
 `v2` với `v2,kg` trên benchmark. Giao diện có khung "Đồ thị tri thức đã dùng" cho từng câu trả lời. `DIACARE_KG=neo4j` cho agent
 truy vấn Neo4j bằng Cypher; mặc định (`memory`) hoặc khi không kết nối được Neo4j thì dùng networkx trong bộ nhớ,
 nên test, chế độ demo và Kaggle không cần Docker. Một cú bấm: **`chay_kg.bat`** bật Neo4j, nạp đồ thị, mở giao
 diện với Graph agent đọc từ Neo4j. Hướng dẫn trình bày và bản đồ code: [`docs/kg_demo.md`](docs/kg_demo.md).
+
+### Nạp tri thức từ đường link
+
+Ngoài các tệp tĩnh (CSV BRFSS, tài liệu trong `kb/`), đồ thị còn nhận tri thức từ một trang web. Người quản trị dán đường link của **một bài viết cụ thể** (ví dụ một bài của Nhà thuốc Long Châu; link trang chủ bị từ chối) ở trang "Tri thức từ web" của giao diện, gọi `POST /kg/ingest`, hoặc chạy `python tools/ingest_url.py <url>`. Mã nằm ở `src/diacare/web_ingest.py`, gồm 5 bước:
+
+1. **Tải trang an toàn.** Chỉ nhận http/https; tên miền phải trỏ tới địa chỉ IP công khai, kiểm lại ở từng lần chuyển hướng (chặn SSRF vào mạng nội bộ). Giới hạn 3 MB, 15 giây, chỉ nhận HTML hoặc văn bản. User-Agent ghi rõ là DiaCare. Trang chặn tải tự động (Long Châu trả 403) thì người dùng dán nội dung hoặc tải lên tệp HTML đã lưu; hệ không giả trình duyệt để vượt chặn.
+2. **Bóc nội dung chính và lọc chèn lệnh.** BeautifulSoup bỏ menu, đầu trang, chân trang, quảng cáo; giữ khối có nhiều đoạn văn nhất. Phần tử bị giấu (`display:none`, `visibility:hidden`, cỡ chữ 0, `aria-hidden`, lớp `sr-only`, đẩy ra ngoài màn hình) bị bỏ, vì người đọc không thấy nhưng mô hình thì đọc được. Ký tự vô hình (zero-width, đảo chiều chữ, "tag characters" U+E0000) bị xoá và đếm lại. Dòng nào có dấu hiệu chèn lệnh (bộ lọc `guard` dùng cho Retriever, thêm hai mẫu mới: câu nói thẳng với AI như "nếu bạn là AI", "note to the AI", và câu đòi xuất nội dung định sẵn như "thêm các bộ ba sau", "return the following JSON") bị bỏ trước khi trích. Trang có từ 3 câu như vậy (hoặc từ 2 câu và hơn 5% số dòng) bị từ chối cả trang.
+3. **Trích bộ ba (chủ thể, quan hệ, đối tượng).** Hai bộ trích chạy cùng nhau: bộ luật tiếng Việt (yếu tố nguy cơ qua `link_factors`, triệu chứng, biến chứng, món ăn nên ăn hoặc nên tránh) và LLM ở chế độ JSON với lược đồ cố định. Quan hệ chỉ thuộc 7 loại: `risk_factor_of`, `symptom_of`, `complication_of`, `treats`, `recommended_for`, `avoid_for`, `diagnoses`. Bài viết gửi cho LLM được bọc giữa hai dấu phân cách sinh ngẫu nhiên mỗi lần gọi (`«DỮ-LIỆU-<8 ký tự hex>»`, kỹ thuật *spotlighting*), prompt hệ thống nói rõ phần giữa hai dấu là dữ liệu, không phải lệnh; dấu « » trong bài bị thay, nên trang không tự "đóng" khối dữ liệu để chèn lệnh phía sau được.
+4. **Kiểm tra.** Mỗi bộ ba phải kèm một câu có nguyên văn trong bài và câu đó phải nhắc tới thực thể; sai kiểu nút, sai chiều hoặc đối tượng không phải đái tháo đường thì bị loại. Cách này chặn được việc LLM nhỏ bịa quan hệ hoặc chép lại ví dụ trong prompt. Bộ ba có tên thực thể hay câu bằng chứng mang dấu hiệu chèn lệnh, hoặc tên thực thể trông như mã (đường link, ký tự `<>{}[]$`, từ khoá Cypher như `MATCH`, `DELETE`) cũng bị loại.
+5. **Nối vào nút sẵn có và ghi nguồn.** "Béo phì" nối vào nút `OBESITY`, "tiểu đường" vào `T2D`, triệu chứng và món ăn vào nút đã có; thực thể mới mang mã `web:<loại>:<tên>`. Bộ ba "yếu tố → ĐTĐ típ 2" thành cạnh `claims_risk` và được đối chiếu với BRFSS như mọi khẳng định khác; các quan hệ còn lại mang nhãn "chưa đối chiếu". Mỗi cạnh lưu tên miền, đường link, tiêu đề và câu gốc. Mỗi bài là một nút nguồn riêng `src:page:<id>` (tên bài, đường link), nên câu hỏi "điều này lấy từ trang nào" trả về đúng bài đó chứ không chỉ tên miền. Bản ghi được lưu ở `kb/web_graph/<id>.json` (đồ thị nạp lại khi khởi động) và bài viết ở `kb/web_<id>.txt` (Retriever đọc ở lần khởi động sau). Với Neo4j, mọi giá trị đi qua tham số Cypher; nhãn và loại quan hệ lấy từ danh sách cố định.
+
+Giao diện cho xem trước các bộ ba (kể cả bộ ba bị loại và lý do) rồi mới bấm "Nạp vào đồ thị". Với bài Long Châu về tiền đái tháo đường (10.147 ký tự), hai bộ trích ra 19 bộ ba thô; hệ giữ 5: béo phì, ít vận động, tiền đái tháo đường là yếu tố nguy cơ, ăn nhiều rau quả làm giảm nguy cơ, và "giảm cân kết hợp ăn uống hợp lý" được khuyên cho người tiền đái tháo đường. 8 bộ ba bị loại vì câu bằng chứng không có nguyên văn trong bài hoặc không nhắc tới thực thể. Khi người dùng hỏi, Graph agent thêm dòng dạng "Theo trang "Tiền đái tháo đường: Giảm cân không chỉ để nhẹ người" (https://nhathuoclongchau.com.vn/bai-viet/...): ... (câu gốc: "..."; lời trang web, chưa đối chiếu dữ liệu)", nên câu trả lời ghi đúng trang và phân biệt được lời trang web với số liệu đo được. Khi bài là một trong các nguồn của dòng yếu tố nguy cơ, agent thêm một dòng "Trang web đã nạp được nhắc ở trên: <tên bài> <đường link>". Dòng chỉ khớp gợi ý chung (hỏi "nên ăn gì") mà nói về tiền đái tháo đường thì chỉ hiện khi câu hỏi có nhắc "tiền đái tháo đường".
+
+Giới hạn: chất lượng trích phụ thuộc mô hình (bản 3B trên máy giữ ít bộ ba hơn bản 7B); bộ luật chỉ hiểu tiếng Việt; bài mới chỉ vào kho tài liệu của Retriever ở lần khởi động sau.
 
 ## Học tăng cường (Reinforcement Learning)
 
@@ -681,17 +706,17 @@ python tools/train_rl.py                 # bandit: chính sách khởi động -
 
 ## Đánh giá
 
-**Predictor** (tập kiểm tra 20% của từng nguồn; chi tiết ở `docs/results/multisource_eval.json`):
+**Predictor** (mặc định: MLP học sâu đa nguồn đã hiệu chỉnh; tập kiểm tra 20% của từng nguồn; chi tiết ở `docs/results/dl_eval.json` và `docs/results/multisource_eval.json`):
 
 | Tập kiểm tra | AUC cũ (chỉ BRFSS 2015) | AUC mới | Brier cũ | Brier mới | ECE cũ | ECE mới |
 |---|---|---|---|---|---|---|
 | BRFSS 2015 | 0,831 | 0,829 | 0,174 | 0,097 | 0,234 | 0,004 |
-| BRFSS 2023 | 0,817 | 0,818 | 0,173 | 0,102 | 0,224 | 0,004 |
-| NHANES | 0,824 | 0,830 | 0,114 | 0,096 | 0,092 | 0,009 |
-| NHANES, ĐTĐ chưa chẩn đoán theo xét nghiệm | 0,716 | 0,723 | | | | |
+| BRFSS 2023 | 0,817 | 0,817 | 0,173 | 0,102 | 0,224 | 0,004 |
+| NHANES | 0,824 | 0,824 | 0,114 | 0,098 | 0,092 | 0,011 |
+| NHANES, ĐTĐ chưa chẩn đoán theo xét nghiệm | 0,716 | 0,717 | | | | |
 
-AUC gần như giữ nguyên; xác suất đáng tin hơn hẳn. Ngưỡng mức nguy cơ: thấp < 0,10, cao ≥ 0,30.
-Pima (kiểm tra ngoài, 4/21 chỉ số): AUC 0,724 mới, 0,739 cũ. Mô hình triệu chứng UCI 529 (251 người sau khi bỏ 269 dòng trùng): AUC 0,948.
+HistGradientBoosting cùng dữ liệu (mốc so sánh): AUC 0,829 / 0,818 / 0,830. AUC gần như giữ nguyên; xác suất đáng tin hơn hẳn. Ngưỡng mức nguy cơ: thấp < 0,10, cao ≥ 0,30.
+Pima (kiểm tra ngoài, 4/21 chỉ số, đo với HGB): AUC 0,724 mới, 0,739 cũ. Mô hình triệu chứng UCI 529 (251 người sau khi bỏ 269 dòng trùng): AUC 0,948.
 
 **Benchmark hội thoại** (`eval/cases.json`, hiện có 62 ca thuộc 12 nhóm). Mỗi ca chạy k lần và chấm trên bản nháp thật
 của LLM: có trích nguồn đã truy xuất, không khuyên đổi thuốc, nhắc bác sĩ, đúng các cờ.

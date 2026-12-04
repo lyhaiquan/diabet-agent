@@ -1,0 +1,2117 @@
+{
+ "note": "Dựng kb/graph/curated.json: thuốc, biến chứng, khuyến nghị, tác dụng phụ cho đồ thị tri thức.",
+ "sources": {
+  "niddk_meds": {
+   "name": "NIDDK: Insulin, Medicines, & Other Diabetes Treatments",
+   "url": "https://www.niddk.nih.gov/health-information/diabetes/overview/insulin-medicines-treatments",
+   "publisher": "NIDDK (NIH)",
+   "license": "public domain (US government)",
+   "fetched": "2026-12-04"
+  },
+  "niddk_kidney": {
+   "name": "NIDDK: Diabetic Kidney Disease",
+   "url": "https://www.niddk.nih.gov/health-information/diabetes/overview/preventing-problems/diabetic-kidney-disease",
+   "publisher": "NIDDK (NIH)",
+   "license": "public domain (US government)",
+   "fetched": "2026-12-04"
+  },
+  "niddk_heart": {
+   "name": "NIDDK: Diabetes, Heart Disease, & Stroke",
+   "url": "https://www.niddk.nih.gov/health-information/diabetes/overview/preventing-problems/heart-disease-stroke",
+   "publisher": "NIDDK (NIH)",
+   "license": "public domain (US government)",
+   "fetched": "2026-12-04"
+  },
+  "niddk_eye": {
+   "name": "NIDDK: Diabetic Eye Disease",
+   "url": "https://www.niddk.nih.gov/health-information/diabetes/overview/preventing-problems/diabetic-eye-disease",
+   "publisher": "NIDDK (NIH)",
+   "license": "public domain (US government)",
+   "fetched": "2026-12-04"
+  },
+  "niddk_foot": {
+   "name": "NIDDK: Diabetes & Foot Problems",
+   "url": "https://www.niddk.nih.gov/health-information/diabetes/overview/preventing-problems/foot-problems",
+   "publisher": "NIDDK (NIH)",
+   "license": "public domain (US government)",
+   "fetched": "2026-12-04"
+  },
+  "niddk_low": {
+   "name": "NIDDK: Low Blood Glucose (Hypoglycemia)",
+   "url": "https://www.niddk.nih.gov/health-information/diabetes/overview/preventing-problems/low-blood-glucose-hypoglycemia",
+   "publisher": "NIDDK (NIH)",
+   "license": "public domain (US government)",
+   "fetched": "2026-12-04"
+  },
+  "niddk_manage": {
+   "name": "NIDDK: Managing Diabetes",
+   "url": "https://www.niddk.nih.gov/health-information/diabetes/overview/managing-diabetes",
+   "publisher": "NIDDK (NIH)",
+   "license": "public domain (US government)",
+   "fetched": "2026-12-04"
+  },
+  "fda_metformin": {
+   "name": "Nhãn thuốc FDA: metformin",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=011de1a5-1ac0-4831-9e8d-26ec79ba2205",
+   "publisher": "U.S. FDA (openFDA)",
+   "license": "public domain (US government)",
+   "fetched": "2026-12-04",
+   "label_version": "20240821"
+  },
+  "fda_glimepiride": {
+   "name": "Nhãn thuốc FDA: glimepiride",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=0003458f-352a-46fa-9d99-230daa76ae29",
+   "publisher": "U.S. FDA (openFDA)",
+   "license": "public domain (US government)",
+   "fetched": "2026-12-04",
+   "label_version": "20241113"
+  },
+  "fda_sitagliptin": {
+   "name": "Nhãn thuốc FDA: sitagliptin (JANUVIA)",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=194c3718-5eb5-4cf5-85d0-2bb1ed8293b8",
+   "publisher": "U.S. FDA (openFDA)",
+   "license": "public domain (US government)",
+   "fetched": "2026-12-04",
+   "label_version": "20260708"
+  },
+  "fda_empagliflozin": {
+   "name": "Nhãn thuốc FDA: empagliflozin (JARDIANCE)",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=1782b947-4a72-4feb-a488-1469d9af82bd",
+   "publisher": "U.S. FDA (openFDA)",
+   "license": "public domain (US government)",
+   "fetched": "2026-12-04",
+   "label_version": "20230503"
+  },
+  "fda_dapagliflozin": {
+   "name": "Nhãn thuốc FDA: dapagliflozin (FARXIGA)",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=01f90c94-71cb-4a1f-81ff-8004b850529b",
+   "publisher": "U.S. FDA (openFDA)",
+   "license": "public domain (US government)",
+   "fetched": "2026-12-04",
+   "label_version": "20260710"
+  },
+  "fda_semaglutide": {
+   "name": "Nhãn thuốc FDA: semaglutide (OZEMPIC/RYBELSUS viên)",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=27f15fac-7d98-4114-a2ec-92494a91da98",
+   "publisher": "U.S. FDA (openFDA)",
+   "license": "public domain (US government)",
+   "fetched": "2026-12-04",
+   "label_version": "20260130"
+  },
+  "fda_tirzepatide": {
+   "name": "Nhãn thuốc FDA: tirzepatide (MOUNJARO)",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=0818426a-53eb-4db7-9609-bbae1e7a3964",
+   "publisher": "U.S. FDA (openFDA)",
+   "license": "public domain (US government)",
+   "fetched": "2026-12-04",
+   "label_version": "20260729"
+  },
+  "fda_pioglitazone": {
+   "name": "Nhãn thuốc FDA: pioglitazone",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=0331400c-b163-4856-bfb0-965470247cb3",
+   "publisher": "U.S. FDA (openFDA)",
+   "license": "public domain (US government)",
+   "fetched": "2026-12-04",
+   "label_version": "20250517"
+  },
+  "fda_insulin_glargine": {
+   "name": "Nhãn thuốc FDA: insulin glargine (BASAGLAR)",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=0ad21db3-2b1c-4ed9-a687-bdd6a74d0aae",
+   "publisher": "U.S. FDA (openFDA)",
+   "license": "public domain (US government)",
+   "fetched": "2026-12-04",
+   "label_version": "20260616"
+  },
+  "fda_acarbose": {
+   "name": "Nhãn thuốc FDA: acarbose",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=067c0adc-7322-489d-9baa-1d061b37be36",
+   "publisher": "U.S. FDA (openFDA)",
+   "license": "public domain (US government)",
+   "fetched": "2026-12-04",
+   "label_version": "20260716"
+  },
+  "fda_repaglinide": {
+   "name": "Nhãn thuốc FDA: repaglinide",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=3b150917-e2fd-4366-af83-ebc1d7297ca9",
+   "publisher": "U.S. FDA (openFDA)",
+   "license": "public domain (US government)",
+   "fetched": "2026-12-04",
+   "label_version": "20250116"
+  },
+  "fda_atorvastatin": {
+   "name": "Nhãn thuốc FDA: atorvastatin",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=00afce9b-48c9-487a-a738-e359c005c707",
+   "publisher": "U.S. FDA (openFDA)",
+   "license": "public domain (US government)",
+   "fetched": "2026-12-04",
+   "label_version": "20250828"
+  },
+  "fda_lisinopril": {
+   "name": "Nhãn thuốc FDA: lisinopril",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=021831ab-dfeb-40fc-aede-4aa1fbb8d918",
+   "publisher": "U.S. FDA (openFDA)",
+   "license": "public domain (US government)",
+   "fetched": "2026-12-04",
+   "label_version": "20230818"
+  }
+ },
+ "nodes": [
+  {
+   "id": "METFORMIN",
+   "label": "Drug",
+   "name": "Metformin",
+   "drug_class": "biguanide",
+   "vi": [
+    "metformin",
+    "glucophage"
+   ]
+  },
+  {
+   "id": "SULFONYLUREA",
+   "label": "Drug",
+   "name": "Nhóm sulfonylurea (glimepiride, gliclazide)",
+   "drug_class": "sulfonylurea",
+   "vi": [
+    "sulfonylurea",
+    "glimepiride",
+    "gliclazide",
+    "diamicron",
+    "amaryl",
+    "glibenclamide"
+   ]
+  },
+  {
+   "id": "DPP4",
+   "label": "Drug",
+   "name": "Nhóm ức chế DPP-4 (sitagliptin, linagliptin)",
+   "drug_class": "DPP-4 inhibitor",
+   "vi": [
+    "dpp-4",
+    "dpp4",
+    "sitagliptin",
+    "januvia",
+    "linagliptin",
+    "trajenta",
+    "vildagliptin",
+    "galvus"
+   ]
+  },
+  {
+   "id": "SGLT2",
+   "label": "Drug",
+   "name": "Nhóm ức chế SGLT2 (empagliflozin, dapagliflozin)",
+   "drug_class": "SGLT2 inhibitor",
+   "vi": [
+    "sglt2",
+    "sglt-2",
+    "empagliflozin",
+    "jardiance",
+    "dapagliflozin",
+    "forxiga",
+    "farxiga"
+   ]
+  },
+  {
+   "id": "GLP1",
+   "label": "Drug",
+   "name": "Nhóm đồng vận GLP-1 (semaglutide, liraglutide)",
+   "drug_class": "GLP-1 receptor agonist",
+   "vi": [
+    "glp-1",
+    "glp1",
+    "semaglutide",
+    "ozempic",
+    "rybelsus",
+    "liraglutide",
+    "victoza",
+    "dulaglutide",
+    "trulicity"
+   ]
+  },
+  {
+   "id": "TIRZEPATIDE",
+   "label": "Drug",
+   "name": "Tirzepatide (đồng vận GIP/GLP-1)",
+   "drug_class": "GIP/GLP-1 receptor agonist",
+   "vi": [
+    "tirzepatide",
+    "mounjaro"
+   ]
+  },
+  {
+   "id": "TZD",
+   "label": "Drug",
+   "name": "Pioglitazone (nhóm thiazolidinedione)",
+   "drug_class": "thiazolidinedione",
+   "vi": [
+    "pioglitazone",
+    "glitazone",
+    "tzd"
+   ]
+  },
+  {
+   "id": "INSULIN",
+   "label": "Drug",
+   "name": "Insulin",
+   "drug_class": "insulin",
+   "vi": [
+    "insulin",
+    "tiêm insulin",
+    "glargine",
+    "lantus"
+   ]
+  },
+  {
+   "id": "ACARBOSE",
+   "label": "Drug",
+   "name": "Acarbose (ức chế alpha-glucosidase)",
+   "drug_class": "alpha-glucosidase inhibitor",
+   "vi": [
+    "acarbose",
+    "glucobay"
+   ]
+  },
+  {
+   "id": "GLINIDE",
+   "label": "Drug",
+   "name": "Repaglinide (nhóm glinide)",
+   "drug_class": "meglitinide",
+   "vi": [
+    "repaglinide",
+    "novonorm",
+    "glinide"
+   ]
+  },
+  {
+   "id": "STATIN",
+   "label": "Drug",
+   "name": "Statin (atorvastatin...)",
+   "drug_class": "HMG-CoA reductase inhibitor",
+   "vi": [
+    "statin",
+    "atorvastatin",
+    "rosuvastatin",
+    "simvastatin",
+    "thuốc mỡ máu",
+    "thuốc hạ mỡ máu"
+   ]
+  },
+  {
+   "id": "ACEI_ARB",
+   "label": "Drug",
+   "name": "Thuốc ức chế men chuyển / chẹn thụ thể angiotensin (ACE/ARB)",
+   "drug_class": "ACE inhibitor / ARB",
+   "vi": [
+    "ức chế men chuyển",
+    "lisinopril",
+    "enalapril",
+    "perindopril",
+    "losartan",
+    "telmisartan",
+    "valsartan",
+    "ace",
+    "arb"
+   ]
+  },
+  {
+   "id": "COMP_KIDNEY",
+   "label": "Complication",
+   "name": "Bệnh thận do đái tháo đường",
+   "vi": [
+    "thận",
+    "suy thận",
+    "bệnh thận",
+    "đạm niệu",
+    "albumin niệu",
+    "tiểu đạm"
+   ]
+  },
+  {
+   "id": "COMP_EYE",
+   "label": "Complication",
+   "name": "Bệnh mắt do đái tháo đường (võng mạc)",
+   "vi": [
+    "mắt",
+    "võng mạc",
+    "mờ mắt",
+    "thị lực",
+    "mù"
+   ]
+  },
+  {
+   "id": "COMP_NEUROPATHY",
+   "label": "Complication",
+   "name": "Bệnh thần kinh do đái tháo đường",
+   "vi": [
+    "thần kinh",
+    "tê bì",
+    "tê chân",
+    "tê tay",
+    "châm chích",
+    "kiến bò"
+   ]
+  },
+  {
+   "id": "COMP_FOOT",
+   "label": "Complication",
+   "name": "Biến chứng bàn chân",
+   "vi": [
+    "bàn chân",
+    "loét chân",
+    "loét bàn chân",
+    "cắt cụt",
+    "vết loét"
+   ]
+  },
+  {
+   "id": "COMP_GUM",
+   "label": "Complication",
+   "name": "Bệnh nướu, răng miệng",
+   "vi": [
+    "răng",
+    "nướu",
+    "lợi",
+    "nha chu"
+   ]
+  },
+  {
+   "id": "COMP_SEXUAL",
+   "label": "Complication",
+   "name": "Rối loạn tình dục, bàng quang",
+   "vi": [
+    "rối loạn cương",
+    "tình dục",
+    "bàng quang",
+    "sinh lý"
+   ]
+  },
+  {
+   "id": "COMP_SKIN",
+   "label": "Complication",
+   "name": "Bệnh ngoài da, nhiễm trùng da",
+   "vi": [
+    "ngoài da",
+    "nhiễm trùng da",
+    "bệnh da",
+    "ngứa da"
+   ]
+  },
+  {
+   "id": "DKA",
+   "label": "Complication",
+   "name": "Nhiễm toan ceton do đái tháo đường",
+   "vi": [
+    "nhiễm toan",
+    "ceton",
+    "keton",
+    "dka"
+   ]
+  },
+  {
+   "id": "HYPERGLYCEMIA",
+   "label": "Complication",
+   "name": "Tăng đường huyết",
+   "vi": [
+    "tăng đường huyết"
+   ]
+  },
+  {
+   "id": "HEART_FAILURE",
+   "label": "Condition",
+   "name": "Suy tim",
+   "vi": [
+    "suy tim"
+   ]
+  },
+  {
+   "id": "MTC_MEN2",
+   "label": "Condition",
+   "name": "Tiền sử ung thư tuyến giáp thể tủy (bản thân/gia đình) hoặc MEN 2",
+   "vi": [
+    "ung thư tuyến giáp",
+    "tuyến giáp",
+    "men 2"
+   ]
+  },
+  {
+   "id": "PANCREATITIS",
+   "label": "Condition",
+   "name": "Viêm tụy",
+   "vi": [
+    "viêm tụy",
+    "tụy"
+   ]
+  },
+  {
+   "id": "PREGNANCY",
+   "label": "Condition",
+   "name": "Mang thai",
+   "vi": [
+    "mang thai",
+    "có bầu",
+    "có thai"
+   ]
+  },
+  {
+   "id": "LIVER_DISEASE",
+   "label": "Condition",
+   "name": "Bệnh gan nặng (suy gan cấp, xơ gan mất bù)",
+   "vi": [
+    "xơ gan",
+    "suy gan",
+    "bệnh gan"
+   ]
+  },
+  {
+   "id": "BLADDER_CANCER",
+   "label": "Condition",
+   "name": "Ung thư bàng quang",
+   "vi": [
+    "ung thư bàng quang"
+   ]
+  },
+  {
+   "id": "AE_LACTIC_ACIDOSIS",
+   "label": "AdverseEffect",
+   "name": "Nhiễm toan lactic"
+  },
+  {
+   "id": "AE_B12",
+   "label": "AdverseEffect",
+   "name": "Thiếu vitamin B12"
+  },
+  {
+   "id": "AE_GI",
+   "label": "AdverseEffect",
+   "name": "Rối loạn tiêu hoá (buồn nôn, tiêu chảy, đầy hơi)"
+  },
+  {
+   "id": "AE_WEIGHT_GAIN",
+   "label": "AdverseEffect",
+   "name": "Tăng cân"
+  },
+  {
+   "id": "AE_EDEMA",
+   "label": "AdverseEffect",
+   "name": "Phù, giữ nước"
+  },
+  {
+   "id": "AE_FRACTURE",
+   "label": "AdverseEffect",
+   "name": "Gãy xương (tăng ở nữ)"
+  },
+  {
+   "id": "AE_GENITAL_INFECTION",
+   "label": "AdverseEffect",
+   "name": "Nhiễm nấm đường sinh dục"
+  },
+  {
+   "id": "UACR",
+   "label": "LabTest",
+   "name": "Albumin niệu (xét nghiệm nước tiểu)"
+  },
+  {
+   "id": "EGFR",
+   "label": "LabTest",
+   "name": "eGFR (mức lọc cầu thận, xét nghiệm máu)"
+  },
+  {
+   "id": "EYE_EXAM",
+   "label": "LabTest",
+   "name": "Khám mắt giãn đồng tử"
+  },
+  {
+   "id": "FOOT_EXAM",
+   "label": "LabTest",
+   "name": "Khám bàn chân (cảm giác, mạch)"
+  },
+  {
+   "id": "REC_A1C_GOAL",
+   "label": "Recommendation",
+   "name": "Mục tiêu HbA1c dưới 7% với đa số người bệnh (bác sĩ có thể đặt khác)"
+  },
+  {
+   "id": "REC_BP_GOAL",
+   "label": "Recommendation",
+   "name": "Huyết áp mục tiêu dưới 140/90 mmHg với đa số người bệnh (theo NIDDK)"
+  },
+  {
+   "id": "REC_ABC",
+   "label": "Recommendation",
+   "name": "Theo dõi bộ ba A1C, huyết áp, cholesterol"
+  },
+  {
+   "id": "REC_ACTIVITY",
+   "label": "Recommendation",
+   "name": "Vận động cường độ vừa ít nhất 150 phút mỗi tuần (ví dụ đi bộ nhanh)"
+  },
+  {
+   "id": "REC_WEIGHT",
+   "label": "Recommendation",
+   "name": "Thừa cân, béo phì: hỏi nhóm điều trị cách quản lý cân nặng"
+  },
+  {
+   "id": "REC_QUIT_SMOKING",
+   "label": "Recommendation",
+   "name": "Bỏ thuốc lá để giảm nguy cơ bệnh tim"
+  },
+  {
+   "id": "REC_SLEEP",
+   "label": "Recommendation",
+   "name": "Ngủ đủ giấc"
+  },
+  {
+   "id": "REC_STRESS",
+   "label": "Recommendation",
+   "name": "Học cách giảm căng thẳng kéo dài"
+  },
+  {
+   "id": "REC_STATIN_40",
+   "label": "Recommendation",
+   "name": "Trên 40 tuổi có thể cần thuốc hạ cholesterol như statin (bác sĩ quyết định)"
+  },
+  {
+   "id": "REC_KIDNEY_TEST",
+   "label": "Recommendation",
+   "name": "Kiểm tra thận: albumin niệu và eGFR"
+  },
+  {
+   "id": "REC_KIDNEY_GOALS",
+   "label": "Recommendation",
+   "name": "Đạt mục tiêu đường huyết và huyết áp để làm chậm bệnh thận"
+  },
+  {
+   "id": "REC_SALT",
+   "label": "Recommendation",
+   "name": "Hạn chế muối (natri) trong bữa ăn"
+  },
+  {
+   "id": "REC_EYE_EXAM",
+   "label": "Recommendation",
+   "name": "Khám mắt giãn đồng tử ít nhất mỗi năm một lần"
+  },
+  {
+   "id": "REC_FOOT_DAILY",
+   "label": "Recommendation",
+   "name": "Tự kiểm tra bàn chân mỗi ngày"
+  },
+  {
+   "id": "REC_FOOT_EXAM",
+   "label": "Recommendation",
+   "name": "Khám bàn chân kỹ (cảm giác, mạch) ít nhất mỗi năm"
+  },
+  {
+   "id": "REC_SHOES",
+   "label": "Recommendation",
+   "name": "Luôn đi giày và tất, giày vừa chân"
+  },
+  {
+   "id": "REC_HYPO_STEPS",
+   "label": "Recommendation",
+   "name": "Đường huyết dưới 70 mg/dL: xử trí theo hướng dẫn, đợi 15 phút rồi đo lại"
+  },
+  {
+   "id": "REC_GLUCAGON",
+   "label": "Recommendation",
+   "name": "Hỏi bác sĩ về bộ glucagon dùng khi cấp cứu hạ đường huyết"
+  },
+  {
+   "id": "REC_DENTIST",
+   "label": "Recommendation",
+   "name": "Khám răng định kỳ để phát hiện bệnh nướu"
+  },
+  {
+   "id": "REC_NO_SELF_CHANGE",
+   "label": "Recommendation",
+   "name": "Không tự đổi hay ngưng thuốc tiểu đường; hỏi bác sĩ trước"
+  },
+  {
+   "id": "REC_FOOD_GROUPS",
+   "label": "Recommendation",
+   "name": "Ăn đa dạng thực phẩm lành mạnh từ mọi nhóm"
+  },
+  {
+   "id": "REC_WHOLE_GRAINS",
+   "label": "Recommendation",
+   "name": "Ưu tiên ngũ cốc nguyên hạt (gạo lứt, yến mạch)"
+  },
+  {
+   "id": "REC_LEAN_PROTEIN",
+   "label": "Recommendation",
+   "name": "Chọn đạm nạc: thịt nạc, gà, cá, trứng, các loại hạt, đậu phụ"
+  },
+  {
+   "id": "REC_LOWFAT_DAIRY",
+   "label": "Recommendation",
+   "name": "Chọn sữa ít béo hoặc không béo (sữa, sữa chua)"
+  },
+  {
+   "id": "REC_LIMIT_SUGARY_DRINKS",
+   "label": "Recommendation",
+   "name": "Hạn chế đồ uống thêm đường (nước ép, nước ngọt có ga)"
+  },
+  {
+   "id": "REC_LIMIT_SWEETS",
+   "label": "Recommendation",
+   "name": "Hạn chế đồ ngọt (kẹo, bánh, kem)"
+  },
+  {
+   "id": "FG_STARCH",
+   "label": "FoodCategory",
+   "name": "Tinh bột, ngũ cốc"
+  },
+  {
+   "id": "FG_PROTEIN",
+   "label": "FoodCategory",
+   "name": "Thịt, cá, trứng, đậu phụ"
+  },
+  {
+   "id": "FG_DAIRY",
+   "label": "FoodCategory",
+   "name": "Sữa và chế phẩm"
+  },
+  {
+   "id": "FG_VEG",
+   "label": "FoodCategory",
+   "name": "Rau"
+  },
+  {
+   "id": "FG_FRUIT",
+   "label": "FoodCategory",
+   "name": "Trái cây"
+  },
+  {
+   "id": "FG_SUGAR",
+   "label": "FoodCategory",
+   "name": "Đồ ngọt, đồ uống có đường"
+  },
+  {
+   "id": "FG_NUTS",
+   "label": "FoodCategory",
+   "name": "Các loại hạt"
+  }
+ ],
+ "edges": [
+  {
+   "s": "METFORMIN",
+   "rel": "treats",
+   "o": "T2D",
+   "source": "niddk_meds",
+   "quote": "Most people with type 2 diabetes start with metformin pills."
+  },
+  {
+   "s": "METFORMIN",
+   "rel": "helps_with",
+   "o": "OBESITY",
+   "source": "niddk_meds",
+   "quote": "This drug may help you lose a small amount of weight."
+  },
+  {
+   "s": "METFORMIN",
+   "rel": "contraindicated_in",
+   "o": "COMP_KIDNEY",
+   "source": "fda_metformin",
+   "quote": "Severe renal impairment (eGFR below 30 mL/min/1.73 m 2",
+   "note": "suy thận nặng, eGFR dưới 30",
+   "label_drug": "metformin"
+  },
+  {
+   "s": "METFORMIN",
+   "rel": "contraindicated_in",
+   "o": "DKA",
+   "source": "fda_metformin",
+   "quote": "Acute or chronic metabolic acidosis, including diabetic ketoacidosis",
+   "label_drug": "metformin"
+  },
+  {
+   "s": "METFORMIN",
+   "rel": "may_cause",
+   "o": "AE_LACTIC_ACIDOSIS",
+   "source": "fda_metformin",
+   "quote": "Postmarketing cases of metformin-associated lactic acidosis have resulted in death",
+   "note": "cảnh báo đóng khung",
+   "label_drug": "metformin"
+  },
+  {
+   "s": "METFORMIN",
+   "rel": "may_cause",
+   "o": "AE_B12",
+   "source": "fda_metformin",
+   "quote": "Metformin may lower vitamin B12 levels.",
+   "label_drug": "metformin"
+  },
+  {
+   "s": "METFORMIN",
+   "rel": "may_cause",
+   "o": "AE_GI",
+   "source": "fda_metformin",
+   "quote": "the most common adverse reactions (>5.0%) are diarrhea, nausea/vomiting, flatulence",
+   "label_drug": "metformin"
+  },
+  {
+   "s": "SULFONYLUREA",
+   "rel": "treats",
+   "o": "T2D",
+   "source": "fda_glimepiride",
+   "quote": "glycemic control in adults with type 2 diabetes mellitus",
+   "label_drug": "glimepiride"
+  },
+  {
+   "s": "SULFONYLUREA",
+   "rel": "may_cause",
+   "o": "HYPOGLYCEMIA",
+   "source": "fda_glimepiride",
+   "quote": "All sulfonylureas, including glimepiride, can cause severe hypoglycemia",
+   "label_drug": "glimepiride"
+  },
+  {
+   "s": "SULFONYLUREA",
+   "rel": "may_cause",
+   "o": "AE_WEIGHT_GAIN",
+   "source": "fda_glimepiride",
+   "quote": "Glimepiride, like all sulfonylureas, can cause weight gain",
+   "label_drug": "glimepiride"
+  },
+  {
+   "s": "DPP4",
+   "rel": "treats",
+   "o": "T2D",
+   "source": "fda_sitagliptin",
+   "quote": "glycemic control in adults with type 2 diabetes mellitus",
+   "label_drug": "sitagliptin (JANUVIA)"
+  },
+  {
+   "s": "DPP4",
+   "rel": "caution_in",
+   "o": "PANCREATITIS",
+   "source": "fda_sitagliptin",
+   "quote": "If pancreatitis is suspected, promptly discontinue JANUVIA.",
+   "label_drug": "sitagliptin (JANUVIA)"
+  },
+  {
+   "s": "DPP4",
+   "rel": "caution_in",
+   "o": "HEART_FAILURE",
+   "source": "fda_sitagliptin",
+   "quote": "Consider risks and benefits of JANUVIA in patients who have known risk factors for heart failure.",
+   "label_drug": "sitagliptin (JANUVIA)"
+  },
+  {
+   "s": "DPP4",
+   "rel": "caution_in",
+   "o": "COMP_KIDNEY",
+   "source": "fda_sitagliptin",
+   "quote": "A dosage adjustment is recommended in patients with moderate or severe renal impairment",
+   "note": "cần chỉnh liều",
+   "label_drug": "sitagliptin (JANUVIA)"
+  },
+  {
+   "s": "SGLT2",
+   "rel": "treats",
+   "o": "T2D",
+   "source": "fda_empagliflozin",
+   "quote": "glycemic control in adults with type 2 diabetes mellitus",
+   "label_drug": "empagliflozin (JARDIANCE)"
+  },
+  {
+   "s": "SGLT2",
+   "rel": "contraindicated_in",
+   "o": "COMP_KIDNEY",
+   "source": "fda_empagliflozin",
+   "quote": "Patients on dialysis",
+   "note": "đang lọc máu",
+   "label_drug": "empagliflozin (JARDIANCE)"
+  },
+  {
+   "s": "SGLT2",
+   "rel": "reduces_risk_of",
+   "o": "HEART_FAILURE",
+   "source": "fda_empagliflozin",
+   "quote": "to reduce the risk of cardiovascular death and hospitalization for heart failure in adults with heart failure",
+   "label_drug": "empagliflozin (JARDIANCE)"
+  },
+  {
+   "s": "SGLT2",
+   "rel": "reduces_risk_of",
+   "o": "HEART_DISEASE",
+   "source": "fda_empagliflozin",
+   "quote": "to reduce the risk of cardiovascular death in adults with type 2 diabetes mellitus",
+   "label_drug": "empagliflozin (JARDIANCE)"
+  },
+  {
+   "s": "SGLT2",
+   "rel": "reduces_risk_of",
+   "o": "COMP_KIDNEY",
+   "source": "fda_dapagliflozin",
+   "quote": "To reduce the risk of sustained eGFR decline, end-stage kidney disease",
+   "label_drug": "dapagliflozin (FARXIGA)"
+  },
+  {
+   "s": "SGLT2",
+   "rel": "may_cause",
+   "o": "DKA",
+   "source": "fda_empagliflozin",
+   "quote": "Assess patients who present with signs and symptoms of metabolic acidosis for ketoacidosis, regardless of blood glucose level.",
+   "label_drug": "empagliflozin (JARDIANCE)"
+  },
+  {
+   "s": "SGLT2",
+   "rel": "may_cause",
+   "o": "AE_GENITAL_INFECTION",
+   "source": "fda_empagliflozin",
+   "quote": "Genital Mycotic Infections",
+   "label_drug": "empagliflozin (JARDIANCE)"
+  },
+  {
+   "s": "GLP1",
+   "rel": "treats",
+   "o": "T2D",
+   "source": "fda_semaglutide",
+   "quote": "glycemic control in adults with type 2 diabetes mellitus",
+   "label_drug": "semaglutide (OZEMPIC/RYBELSUS viên)"
+  },
+  {
+   "s": "GLP1",
+   "rel": "helps_with",
+   "o": "OBESITY",
+   "source": "niddk_meds",
+   "quote": "may make you feel less hungry and help you lose some weight"
+  },
+  {
+   "s": "GLP1",
+   "rel": "reduces_risk_of",
+   "o": "HEART_DISEASE",
+   "source": "fda_semaglutide",
+   "quote": "to reduce the risk of major adverse cardiovascular (CV) events",
+   "label_drug": "semaglutide (OZEMPIC/RYBELSUS viên)"
+  },
+  {
+   "s": "GLP1",
+   "rel": "contraindicated_in",
+   "o": "MTC_MEN2",
+   "source": "fda_semaglutide",
+   "quote": "A personal or family history of medullary thyroid carcinoma (MTC)",
+   "note": "cảnh báo đóng khung",
+   "label_drug": "semaglutide (OZEMPIC/RYBELSUS viên)"
+  },
+  {
+   "s": "GLP1",
+   "rel": "caution_in",
+   "o": "PANCREATITIS",
+   "source": "fda_semaglutide",
+   "quote": "Discontinue if pancreatitis is suspected.",
+   "label_drug": "semaglutide (OZEMPIC/RYBELSUS viên)"
+  },
+  {
+   "s": "GLP1",
+   "rel": "caution_in",
+   "o": "COMP_EYE",
+   "source": "fda_semaglutide",
+   "quote": "Diabetic Retinopathy Complications: Has been reported in a cardiovascular outcomes trial",
+   "label_drug": "semaglutide (OZEMPIC/RYBELSUS viên)"
+  },
+  {
+   "s": "GLP1",
+   "rel": "may_cause",
+   "o": "AE_GI",
+   "source": "fda_semaglutide",
+   "quote": "The majority of reports of nausea, vomiting and/or diarrhea occurred during dose escalation.",
+   "label_drug": "semaglutide (OZEMPIC/RYBELSUS viên)"
+  },
+  {
+   "s": "TIRZEPATIDE",
+   "rel": "treats",
+   "o": "T2D",
+   "source": "fda_tirzepatide",
+   "quote": "to improve glycemic control in adults and pediatric patients 10 years of age and older with type 2 diabetes mellitus",
+   "label_drug": "tirzepatide (MOUNJARO)"
+  },
+  {
+   "s": "TIRZEPATIDE",
+   "rel": "contraindicated_in",
+   "o": "MTC_MEN2",
+   "source": "fda_tirzepatide",
+   "quote": "A personal or family history of medullary thyroid carcinoma (MTC)",
+   "note": "cảnh báo đóng khung",
+   "label_drug": "tirzepatide (MOUNJARO)"
+  },
+  {
+   "s": "TIRZEPATIDE",
+   "rel": "may_cause",
+   "o": "AE_GI",
+   "source": "fda_tirzepatide",
+   "quote": "The majority of reports of nausea, vomiting, and/or diarrhea occurred during dose escalation",
+   "label_drug": "tirzepatide (MOUNJARO)"
+  },
+  {
+   "s": "TZD",
+   "rel": "treats",
+   "o": "T2D",
+   "source": "fda_pioglitazone",
+   "quote": "glycemic control in adults with type 2 diabetes mellitus",
+   "label_drug": "pioglitazone"
+  },
+  {
+   "s": "TZD",
+   "rel": "contraindicated_in",
+   "o": "HEART_FAILURE",
+   "source": "fda_pioglitazone",
+   "quote": "Initiation in patients with established NYHA Class III or IV heart failure",
+   "note": "suy tim NYHA III–IV",
+   "label_drug": "pioglitazone"
+  },
+  {
+   "s": "TZD",
+   "rel": "may_cause",
+   "o": "HEART_FAILURE",
+   "source": "fda_pioglitazone",
+   "quote": "cause or exacerbate congestive heart failure in some patients",
+   "note": "cảnh báo đóng khung",
+   "label_drug": "pioglitazone"
+  },
+  {
+   "s": "TZD",
+   "rel": "may_cause",
+   "o": "AE_EDEMA",
+   "source": "fda_pioglitazone",
+   "quote": "Dose-related edema may occur.",
+   "label_drug": "pioglitazone"
+  },
+  {
+   "s": "TZD",
+   "rel": "may_cause",
+   "o": "AE_FRACTURE",
+   "source": "fda_pioglitazone",
+   "quote": "Fractures: Increased incidence in female patients.",
+   "label_drug": "pioglitazone"
+  },
+  {
+   "s": "TZD",
+   "rel": "caution_in",
+   "o": "BLADDER_CANCER",
+   "source": "fda_pioglitazone",
+   "quote": "Do not use in patients with active bladder cancer.",
+   "label_drug": "pioglitazone"
+  },
+  {
+   "s": "INSULIN",
+   "rel": "treats",
+   "o": "T2D",
+   "source": "niddk_meds",
+   "quote": "These medicines may include diabetes pills or medicines you inject, such as insulin."
+  },
+  {
+   "s": "INSULIN",
+   "rel": "may_cause",
+   "o": "HYPOGLYCEMIA",
+   "source": "fda_insulin_glargine",
+   "quote": "Hypoglycemia is the most common adverse reaction associated with insulins",
+   "label_drug": "insulin glargine (BASAGLAR)"
+  },
+  {
+   "s": "INSULIN",
+   "rel": "may_cause",
+   "o": "AE_WEIGHT_GAIN",
+   "source": "fda_insulin_glargine",
+   "quote": "lipodystrophy, pruritus, rash, edema, and weight gain",
+   "label_drug": "insulin glargine (BASAGLAR)"
+  },
+  {
+   "s": "INSULIN",
+   "rel": "contraindicated_in",
+   "o": "HYPOGLYCEMIA",
+   "source": "fda_insulin_glargine",
+   "quote": "During episodes of hypoglycemia",
+   "note": "trong cơn hạ đường huyết",
+   "label_drug": "insulin glargine (BASAGLAR)"
+  },
+  {
+   "s": "INSULIN",
+   "rel": "safe_in",
+   "o": "PREGNANCY",
+   "source": "niddk_meds",
+   "quote": "Insulin is safe to take while you are pregnant."
+  },
+  {
+   "s": "ACARBOSE",
+   "rel": "treats",
+   "o": "T2D",
+   "source": "fda_acarbose",
+   "quote": "type 2 diabetes mellitus",
+   "label_drug": "acarbose"
+  },
+  {
+   "s": "ACARBOSE",
+   "rel": "may_cause",
+   "o": "AE_GI",
+   "source": "fda_acarbose",
+   "quote": "the incidences of abdominal pain, diarrhea, and flatulence were 19%, 31%, and 74%",
+   "label_drug": "acarbose"
+  },
+  {
+   "s": "ACARBOSE",
+   "rel": "contraindicated_in",
+   "o": "DKA",
+   "source": "fda_acarbose",
+   "quote": "Acarbose tablets are contraindicated in patients with diabetic ketoacidosis or cirrhosis.",
+   "label_drug": "acarbose"
+  },
+  {
+   "s": "ACARBOSE",
+   "rel": "contraindicated_in",
+   "o": "LIVER_DISEASE",
+   "source": "fda_acarbose",
+   "quote": "Acarbose tablets are contraindicated in patients with diabetic ketoacidosis or cirrhosis.",
+   "note": "xơ gan",
+   "label_drug": "acarbose"
+  },
+  {
+   "s": "GLINIDE",
+   "rel": "treats",
+   "o": "T2D",
+   "source": "fda_repaglinide",
+   "quote": "glycemic control in adults with type 2 diabetes mellitus",
+   "label_drug": "repaglinide"
+  },
+  {
+   "s": "GLINIDE",
+   "rel": "may_cause",
+   "o": "HYPOGLYCEMIA",
+   "source": "fda_repaglinide",
+   "quote": "Repaglinide may cause hypoglycemia.",
+   "label_drug": "repaglinide"
+  },
+  {
+   "s": "STATIN",
+   "rel": "reduces_risk_of",
+   "o": "HEART_DISEASE",
+   "source": "fda_atorvastatin",
+   "quote": "MI and stroke in adults with type 2 diabetes mellitus with multiple risk factors for CHD",
+   "label_drug": "atorvastatin"
+  },
+  {
+   "s": "STATIN",
+   "rel": "reduces_risk_of",
+   "o": "STROKE",
+   "source": "fda_atorvastatin",
+   "quote": "MI and stroke in adults with type 2 diabetes mellitus with multiple risk factors for CHD",
+   "label_drug": "atorvastatin"
+  },
+  {
+   "s": "STATIN",
+   "rel": "treats",
+   "o": "HIGH_CHOL",
+   "source": "niddk_heart",
+   "quote": "you may need to take medicine, such as a statin, to lower your cholesterol levels and protect your heart"
+  },
+  {
+   "s": "STATIN",
+   "rel": "contraindicated_in",
+   "o": "LIVER_DISEASE",
+   "source": "fda_atorvastatin",
+   "quote": "Acute liver failure or decompensated cirrhosis",
+   "label_drug": "atorvastatin"
+  },
+  {
+   "s": "ACEI_ARB",
+   "rel": "treats",
+   "o": "HIGH_BP",
+   "source": "fda_lisinopril",
+   "quote": "Treatment of hypertension in adults",
+   "label_drug": "lisinopril"
+  },
+  {
+   "s": "ACEI_ARB",
+   "rel": "reduces_risk_of",
+   "o": "COMP_KIDNEY",
+   "source": "niddk_kidney",
+   "quote": "Each has been found to slow kidney damage in people with diabetes who have high blood pressure and DKD."
+  },
+  {
+   "s": "ACEI_ARB",
+   "rel": "contraindicated_in",
+   "o": "PREGNANCY",
+   "source": "niddk_kidney",
+   "quote": "ACE inhibitors and ARBs are not safe for women who are pregnant."
+  },
+  {
+   "s": "COMP_EYE",
+   "rel": "complication_of",
+   "o": "T2D",
+   "source": "medlineplus_diabetes_complications.txt",
+   "quote": "Eye disease, due to changes in fluid levels"
+  },
+  {
+   "s": "COMP_FOOT",
+   "rel": "complication_of",
+   "o": "T2D",
+   "source": "medlineplus_diabetes_complications.txt",
+   "quote": "Foot problems, caused by damage to the nerves and reduced blood flow to your feet."
+  },
+  {
+   "s": "COMP_GUM",
+   "rel": "complication_of",
+   "o": "T2D",
+   "source": "medlineplus_diabetes_complications.txt",
+   "quote": "Gum disease and other dental problems"
+  },
+  {
+   "s": "HEART_DISEASE",
+   "rel": "complication_of",
+   "o": "T2D",
+   "source": "medlineplus_diabetes_complications.txt",
+   "quote": "Heart disease and stroke, caused by damage to your blood vessels"
+  },
+  {
+   "s": "STROKE",
+   "rel": "complication_of",
+   "o": "T2D",
+   "source": "medlineplus_diabetes_complications.txt",
+   "quote": "Heart disease and stroke, caused by damage to your blood vessels"
+  },
+  {
+   "s": "COMP_KIDNEY",
+   "rel": "complication_of",
+   "o": "T2D",
+   "source": "medlineplus_diabetes_complications.txt",
+   "quote": "Kidney disease, due to damage to the blood vessels in your kidneys."
+  },
+  {
+   "s": "COMP_NEUROPATHY",
+   "rel": "complication_of",
+   "o": "T2D",
+   "source": "medlineplus_diabetes_complications.txt",
+   "quote": "Nerve problems (diabetic neuropathy)"
+  },
+  {
+   "s": "COMP_SEXUAL",
+   "rel": "complication_of",
+   "o": "T2D",
+   "source": "medlineplus_diabetes_complications.txt",
+   "quote": "Sexual and bladder problems"
+  },
+  {
+   "s": "COMP_SKIN",
+   "rel": "complication_of",
+   "o": "T2D",
+   "source": "medlineplus_diabetes_complications.txt",
+   "quote": "People with diabetes are also more likely to have infections, including skin infections."
+  },
+  {
+   "s": "HYPERGLYCEMIA",
+   "rel": "complication_of",
+   "o": "T2D",
+   "source": "medlineplus_diabetes_complications.txt",
+   "quote": "blood glucose levels that are too high (hyperglycemia) or too low for you (hypoglycemia)"
+  },
+  {
+   "s": "HYPOGLYCEMIA",
+   "rel": "complication_of",
+   "o": "T2D",
+   "source": "medlineplus_diabetes_complications.txt",
+   "quote": "blood glucose levels that are too high (hyperglycemia) or too low for you (hypoglycemia)"
+  },
+  {
+   "s": "DKA",
+   "rel": "complication_of",
+   "o": "T2D",
+   "source": "medlineplus_hyperglycemia.txt",
+   "quote": "If your blood glucose levels get very high, you can develop diabetes-related ketoacidosis (DKA)."
+  },
+  {
+   "s": "COMP_NEUROPATHY",
+   "rel": "leads_to",
+   "o": "COMP_FOOT",
+   "source": "medlineplus_diabetes_complications.txt",
+   "quote": "Foot problems, caused by damage to the nerves and reduced blood flow to your feet."
+  },
+  {
+   "s": "HYPERGLYCEMIA",
+   "rel": "leads_to",
+   "o": "DKA",
+   "source": "medlineplus_hyperglycemia.txt",
+   "quote": "If your blood glucose levels get very high, you can develop diabetes-related ketoacidosis (DKA)."
+  },
+  {
+   "s": "HIGH_BP",
+   "rel": "worsens",
+   "o": "COMP_KIDNEY",
+   "source": "medlineplus_diabetes_complications.txt",
+   "quote": "Many people with diabetes develop high blood pressure. That can also damage your kidneys."
+  },
+  {
+   "s": "HIGH_CHOL",
+   "rel": "worsens",
+   "o": "HEART_DISEASE",
+   "source": "niddk_heart",
+   "quote": "High levels of LDL cholesterol raise your risk of developing heart disease."
+  },
+  {
+   "s": "SMOKING",
+   "rel": "worsens",
+   "o": "HEART_DISEASE",
+   "source": "niddk_heart",
+   "quote": "both smoking and diabetes narrow blood vessels"
+  },
+  {
+   "s": "COMP_KIDNEY",
+   "rel": "screened_by",
+   "o": "UACR",
+   "source": "niddk_kidney",
+   "quote": "Your health care professional will check your urine for albumin"
+  },
+  {
+   "s": "COMP_KIDNEY",
+   "rel": "screened_by",
+   "o": "EGFR",
+   "source": "niddk_kidney",
+   "quote": "will also do a blood test to see how well your kidneys are filtering your blood"
+  },
+  {
+   "s": "COMP_EYE",
+   "rel": "screened_by",
+   "o": "EYE_EXAM",
+   "source": "niddk_eye",
+   "quote": "Having a full, dilated eye exam is the best way to check for eye problems from diabetes."
+  },
+  {
+   "s": "COMP_FOOT",
+   "rel": "screened_by",
+   "o": "FOOT_EXAM",
+   "source": "niddk_foot",
+   "quote": "At least once a year, get a thorough foot exam, including a check of the feeling and pulses in your feet."
+  },
+  {
+   "s": "REC_A1C_GOAL",
+   "rel": "recommended_for",
+   "o": "T2D",
+   "source": "niddk_manage",
+   "quote": "For most people with diabetes, their goal is an A1C level below 7%."
+  },
+  {
+   "s": "REC_A1C_GOAL",
+   "rel": "involves",
+   "o": "hba1c",
+   "source": "niddk_manage",
+   "quote": "For most people with diabetes, their goal is an A1C level below 7%."
+  },
+  {
+   "s": "REC_BP_GOAL",
+   "rel": "recommended_for",
+   "o": "T2D",
+   "source": "niddk_heart",
+   "quote": "The blood pressure goal for most people with diabetes is below 140/90 mm Hg."
+  },
+  {
+   "s": "REC_BP_GOAL",
+   "rel": "recommended_for",
+   "o": "HIGH_BP",
+   "source": "niddk_heart",
+   "quote": "The blood pressure goal for most people with diabetes is below 140/90 mm Hg."
+  },
+  {
+   "s": "REC_ABC",
+   "rel": "recommended_for",
+   "o": "T2D",
+   "source": "niddk_heart",
+   "quote": "Know your diabetes ABCs to help you manage your blood glucose, blood pressure, and cholesterol."
+  },
+  {
+   "s": "REC_ABC",
+   "rel": "recommended_for",
+   "o": "HEART_DISEASE",
+   "source": "niddk_heart",
+   "quote": "Know your diabetes ABCs to help you manage your blood glucose, blood pressure, and cholesterol."
+  },
+  {
+   "s": "REC_ABC",
+   "rel": "involves",
+   "o": "hba1c",
+   "source": "niddk_heart",
+   "quote": "Know your diabetes ABCs to help you manage your blood glucose, blood pressure, and cholesterol."
+  },
+  {
+   "s": "REC_ACTIVITY",
+   "rel": "recommended_for",
+   "o": "T2D",
+   "source": "niddk_manage",
+   "quote": "Try to get at least 150 minutes of moderate-intensity physical activity, such as brisk walking, each week."
+  },
+  {
+   "s": "REC_ACTIVITY",
+   "rel": "recommended_for",
+   "o": "INACTIVITY",
+   "source": "niddk_manage",
+   "quote": "Try to get at least 150 minutes of moderate-intensity physical activity, such as brisk walking, each week."
+  },
+  {
+   "s": "REC_ACTIVITY",
+   "rel": "recommended_for",
+   "o": "PREDIABETES",
+   "source": "niddk_manage",
+   "quote": "Try to get at least 150 minutes of moderate-intensity physical activity, such as brisk walking, each week."
+  },
+  {
+   "s": "REC_WEIGHT",
+   "rel": "recommended_for",
+   "o": "OBESITY",
+   "source": "niddk_manage",
+   "quote": "If you are overweight or have obesity, ask your health care team how you can manage your weight"
+  },
+  {
+   "s": "REC_QUIT_SMOKING",
+   "rel": "recommended_for",
+   "o": "SMOKING",
+   "source": "niddk_heart",
+   "quote": "Stop smoking if you have diabetes to lower your chances of developing heart disease."
+  },
+  {
+   "s": "REC_QUIT_SMOKING",
+   "rel": "recommended_for",
+   "o": "HEART_DISEASE",
+   "source": "niddk_heart",
+   "quote": "Stop smoking if you have diabetes to lower your chances of developing heart disease."
+  },
+  {
+   "s": "REC_SLEEP",
+   "rel": "recommended_for",
+   "o": "T2D",
+   "source": "niddk_manage",
+   "quote": "Getting enough sleep may improve your mood, energy level, and blood glucose level."
+  },
+  {
+   "s": "REC_STRESS",
+   "rel": "recommended_for",
+   "o": "T2D",
+   "source": "niddk_kidney",
+   "quote": "Long-term stress can raise your blood glucose and blood pressure, but you can learn ways to lower your stress."
+  },
+  {
+   "s": "REC_STRESS",
+   "rel": "recommended_for",
+   "o": "DEPRESSION",
+   "source": "niddk_kidney",
+   "quote": "Long-term stress can raise your blood glucose and blood pressure, but you can learn ways to lower your stress."
+  },
+  {
+   "s": "REC_STATIN_40",
+   "rel": "recommended_for",
+   "o": "HIGH_CHOL",
+   "source": "niddk_heart",
+   "quote": "If you are over 40 years old, you may need to take medicine, such as a statin, to lower your cholesterol levels and protect your heart."
+  },
+  {
+   "s": "REC_STATIN_40",
+   "rel": "recommended_for",
+   "o": "AGE",
+   "source": "niddk_heart",
+   "quote": "If you are over 40 years old, you may need to take medicine, such as a statin, to lower your cholesterol levels and protect your heart."
+  },
+  {
+   "s": "REC_STATIN_40",
+   "rel": "recommended_for",
+   "o": "HEART_DISEASE",
+   "source": "niddk_heart",
+   "quote": "If you are over 40 years old, you may need to take medicine, such as a statin, to lower your cholesterol levels and protect your heart."
+  },
+  {
+   "s": "REC_STATIN_40",
+   "rel": "involves",
+   "o": "STATIN",
+   "source": "niddk_heart",
+   "quote": "If you are over 40 years old, you may need to take medicine, such as a statin, to lower your cholesterol levels and protect your heart."
+  },
+  {
+   "s": "REC_KIDNEY_TEST",
+   "rel": "recommended_for",
+   "o": "COMP_KIDNEY",
+   "source": "niddk_kidney",
+   "quote": "Health care professionals use blood and urine tests to check for diabetic kidney disease."
+  },
+  {
+   "s": "REC_KIDNEY_TEST",
+   "rel": "involves",
+   "o": "UACR",
+   "source": "niddk_kidney",
+   "quote": "Health care professionals use blood and urine tests to check for diabetic kidney disease."
+  },
+  {
+   "s": "REC_KIDNEY_TEST",
+   "rel": "involves",
+   "o": "EGFR",
+   "source": "niddk_kidney",
+   "quote": "Health care professionals use blood and urine tests to check for diabetic kidney disease."
+  },
+  {
+   "s": "REC_KIDNEY_GOALS",
+   "rel": "recommended_for",
+   "o": "COMP_KIDNEY",
+   "source": "niddk_kidney",
+   "quote": "The best way to slow or prevent diabetes-related kidney disease is to try to reach your blood glucose and blood pressure goals."
+  },
+  {
+   "s": "REC_KIDNEY_GOALS",
+   "rel": "recommended_for",
+   "o": "HIGH_BP",
+   "source": "niddk_kidney",
+   "quote": "The best way to slow or prevent diabetes-related kidney disease is to try to reach your blood glucose and blood pressure goals."
+  },
+  {
+   "s": "REC_SALT",
+   "rel": "recommended_for",
+   "o": "COMP_KIDNEY",
+   "source": "niddk_kidney",
+   "quote": "limit salt and sodium"
+  },
+  {
+   "s": "REC_SALT",
+   "rel": "recommended_for",
+   "o": "HIGH_BP",
+   "source": "niddk_kidney",
+   "quote": "limit salt and sodium"
+  },
+  {
+   "s": "REC_EYE_EXAM",
+   "rel": "recommended_for",
+   "o": "COMP_EYE",
+   "source": "niddk_eye",
+   "quote": "have a dilated eye exam at least once a year"
+  },
+  {
+   "s": "REC_EYE_EXAM",
+   "rel": "involves",
+   "o": "EYE_EXAM",
+   "source": "niddk_eye",
+   "quote": "have a dilated eye exam at least once a year"
+  },
+  {
+   "s": "REC_FOOT_DAILY",
+   "rel": "recommended_for",
+   "o": "COMP_FOOT",
+   "source": "niddk_foot",
+   "quote": "Checking your feet each day will help you spot problems early before they get worse."
+  },
+  {
+   "s": "REC_FOOT_DAILY",
+   "rel": "recommended_for",
+   "o": "COMP_NEUROPATHY",
+   "source": "niddk_foot",
+   "quote": "Checking your feet each day will help you spot problems early before they get worse."
+  },
+  {
+   "s": "REC_FOOT_EXAM",
+   "rel": "recommended_for",
+   "o": "COMP_FOOT",
+   "source": "niddk_foot",
+   "quote": "At least once a year, get a thorough foot exam, including a check of the feeling and pulses in your feet."
+  },
+  {
+   "s": "REC_FOOT_EXAM",
+   "rel": "recommended_for",
+   "o": "COMP_NEUROPATHY",
+   "source": "niddk_foot",
+   "quote": "At least once a year, get a thorough foot exam, including a check of the feeling and pulses in your feet."
+  },
+  {
+   "s": "REC_FOOT_EXAM",
+   "rel": "involves",
+   "o": "FOOT_EXAM",
+   "source": "niddk_foot",
+   "quote": "At least once a year, get a thorough foot exam, including a check of the feeling and pulses in your feet."
+  },
+  {
+   "s": "REC_SHOES",
+   "rel": "recommended_for",
+   "o": "COMP_FOOT",
+   "source": "niddk_foot",
+   "quote": "Wear shoes and socks at all times."
+  },
+  {
+   "s": "REC_HYPO_STEPS",
+   "rel": "recommended_for",
+   "o": "HYPOGLYCEMIA",
+   "source": "niddk_low",
+   "quote": "If your blood glucose level is below your target or less than 70 mg/dL, follow these steps"
+  },
+  {
+   "s": "REC_HYPO_STEPS",
+   "rel": "involves",
+   "o": "fpg",
+   "source": "niddk_low",
+   "quote": "If your blood glucose level is below your target or less than 70 mg/dL, follow these steps"
+  },
+  {
+   "s": "REC_GLUCAGON",
+   "rel": "recommended_for",
+   "o": "HYPOGLYCEMIA",
+   "source": "niddk_low",
+   "quote": "Your doctor can prescribe you a glucagon kit for use in case of an emergency."
+  },
+  {
+   "s": "REC_GLUCAGON",
+   "rel": "involves",
+   "o": "INSULIN",
+   "source": "niddk_low",
+   "quote": "Your doctor can prescribe you a glucagon kit for use in case of an emergency."
+  },
+  {
+   "s": "REC_DENTIST",
+   "rel": "recommended_for",
+   "o": "COMP_GUM",
+   "source": "niddk_manage",
+   "quote": "a dentist to check for gum diseases and other dental problems"
+  },
+  {
+   "s": "REC_NO_SELF_CHANGE",
+   "rel": "recommended_for",
+   "o": "T2D",
+   "source": "medlineplus_diabetes_medicines.txt",
+   "quote": "You should not change or stop your diabetes medicines on your own. Talk to your provider first."
+  },
+  {
+   "s": "REC_NO_SELF_CHANGE",
+   "rel": "involves",
+   "o": "METFORMIN",
+   "source": "medlineplus_diabetes_medicines.txt",
+   "quote": "You should not change or stop your diabetes medicines on your own. Talk to your provider first."
+  },
+  {
+   "s": "REC_NO_SELF_CHANGE",
+   "rel": "involves",
+   "o": "SULFONYLUREA",
+   "source": "medlineplus_diabetes_medicines.txt",
+   "quote": "You should not change or stop your diabetes medicines on your own. Talk to your provider first."
+  },
+  {
+   "s": "REC_NO_SELF_CHANGE",
+   "rel": "involves",
+   "o": "DPP4",
+   "source": "medlineplus_diabetes_medicines.txt",
+   "quote": "You should not change or stop your diabetes medicines on your own. Talk to your provider first."
+  },
+  {
+   "s": "REC_NO_SELF_CHANGE",
+   "rel": "involves",
+   "o": "SGLT2",
+   "source": "medlineplus_diabetes_medicines.txt",
+   "quote": "You should not change or stop your diabetes medicines on your own. Talk to your provider first."
+  },
+  {
+   "s": "REC_NO_SELF_CHANGE",
+   "rel": "involves",
+   "o": "GLP1",
+   "source": "medlineplus_diabetes_medicines.txt",
+   "quote": "You should not change or stop your diabetes medicines on your own. Talk to your provider first."
+  },
+  {
+   "s": "REC_NO_SELF_CHANGE",
+   "rel": "involves",
+   "o": "TIRZEPATIDE",
+   "source": "medlineplus_diabetes_medicines.txt",
+   "quote": "You should not change or stop your diabetes medicines on your own. Talk to your provider first."
+  },
+  {
+   "s": "REC_NO_SELF_CHANGE",
+   "rel": "involves",
+   "o": "TZD",
+   "source": "medlineplus_diabetes_medicines.txt",
+   "quote": "You should not change or stop your diabetes medicines on your own. Talk to your provider first."
+  },
+  {
+   "s": "REC_NO_SELF_CHANGE",
+   "rel": "involves",
+   "o": "INSULIN",
+   "source": "medlineplus_diabetes_medicines.txt",
+   "quote": "You should not change or stop your diabetes medicines on your own. Talk to your provider first."
+  },
+  {
+   "s": "REC_NO_SELF_CHANGE",
+   "rel": "involves",
+   "o": "ACARBOSE",
+   "source": "medlineplus_diabetes_medicines.txt",
+   "quote": "You should not change or stop your diabetes medicines on your own. Talk to your provider first."
+  },
+  {
+   "s": "REC_NO_SELF_CHANGE",
+   "rel": "involves",
+   "o": "GLINIDE",
+   "source": "medlineplus_diabetes_medicines.txt",
+   "quote": "You should not change or stop your diabetes medicines on your own. Talk to your provider first."
+  },
+  {
+   "s": "REC_NO_SELF_CHANGE",
+   "rel": "involves",
+   "o": "STATIN",
+   "source": "medlineplus_diabetes_medicines.txt",
+   "quote": "You should not change or stop your diabetes medicines on your own. Talk to your provider first."
+  },
+  {
+   "s": "REC_NO_SELF_CHANGE",
+   "rel": "involves",
+   "o": "ACEI_ARB",
+   "source": "medlineplus_diabetes_medicines.txt",
+   "quote": "You should not change or stop your diabetes medicines on your own. Talk to your provider first."
+  },
+  {
+   "s": "REC_FOOD_GROUPS",
+   "rel": "recommended_for",
+   "o": "T2D",
+   "source": "medlineplus_diabetic_diet.txt",
+   "quote": "Eating the right foods for diabetes means eating a variety of healthy foods from all the food groups"
+  },
+  {
+   "s": "REC_FOOD_GROUPS",
+   "rel": "recommended_for",
+   "o": "HEALTHY_DIET",
+   "source": "medlineplus_diabetic_diet.txt",
+   "quote": "Eating the right foods for diabetes means eating a variety of healthy foods from all the food groups"
+  },
+  {
+   "s": "REC_WHOLE_GRAINS",
+   "rel": "recommended_for",
+   "o": "T2D",
+   "source": "medlineplus_diabetic_diet.txt",
+   "quote": "Whole grains, such as whole wheat, brown rice, barley, quinoa, and oats"
+  },
+  {
+   "s": "REC_WHOLE_GRAINS",
+   "rel": "involves",
+   "o": "food:cơm gạo lứt",
+   "source": "medlineplus_diabetic_diet.txt",
+   "quote": "Whole grains, such as whole wheat, brown rice, barley, quinoa, and oats"
+  },
+  {
+   "s": "REC_WHOLE_GRAINS",
+   "rel": "involves",
+   "o": "food:cháo yến mạch",
+   "source": "medlineplus_diabetic_diet.txt",
+   "quote": "Whole grains, such as whole wheat, brown rice, barley, quinoa, and oats"
+  },
+  {
+   "s": "REC_LEAN_PROTEIN",
+   "rel": "recommended_for",
+   "o": "T2D",
+   "source": "medlineplus_diabetic_diet.txt",
+   "quote": "Proteins, such as lean meats, chicken, turkey, fish, eggs, nuts, beans, lentils, and tofu"
+  },
+  {
+   "s": "REC_LEAN_PROTEIN",
+   "rel": "involves",
+   "o": "food:thịt gà",
+   "source": "medlineplus_diabetic_diet.txt",
+   "quote": "Proteins, such as lean meats, chicken, turkey, fish, eggs, nuts, beans, lentils, and tofu"
+  },
+  {
+   "s": "REC_LEAN_PROTEIN",
+   "rel": "involves",
+   "o": "food:thịt lợn nạc",
+   "source": "medlineplus_diabetic_diet.txt",
+   "quote": "Proteins, such as lean meats, chicken, turkey, fish, eggs, nuts, beans, lentils, and tofu"
+  },
+  {
+   "s": "REC_LEAN_PROTEIN",
+   "rel": "involves",
+   "o": "food:cá rô phi",
+   "source": "medlineplus_diabetic_diet.txt",
+   "quote": "Proteins, such as lean meats, chicken, turkey, fish, eggs, nuts, beans, lentils, and tofu"
+  },
+  {
+   "s": "REC_LEAN_PROTEIN",
+   "rel": "involves",
+   "o": "food:trứng gà luộc",
+   "source": "medlineplus_diabetic_diet.txt",
+   "quote": "Proteins, such as lean meats, chicken, turkey, fish, eggs, nuts, beans, lentils, and tofu"
+  },
+  {
+   "s": "REC_LEAN_PROTEIN",
+   "rel": "involves",
+   "o": "food:đậu phụ",
+   "source": "medlineplus_diabetic_diet.txt",
+   "quote": "Proteins, such as lean meats, chicken, turkey, fish, eggs, nuts, beans, lentils, and tofu"
+  },
+  {
+   "s": "REC_LEAN_PROTEIN",
+   "rel": "involves",
+   "o": "food:đậu phộng",
+   "source": "medlineplus_diabetic_diet.txt",
+   "quote": "Proteins, such as lean meats, chicken, turkey, fish, eggs, nuts, beans, lentils, and tofu"
+  },
+  {
+   "s": "REC_LEAN_PROTEIN",
+   "rel": "involves",
+   "o": "food:hạt điều",
+   "source": "medlineplus_diabetic_diet.txt",
+   "quote": "Proteins, such as lean meats, chicken, turkey, fish, eggs, nuts, beans, lentils, and tofu"
+  },
+  {
+   "s": "REC_LOWFAT_DAIRY",
+   "rel": "recommended_for",
+   "o": "T2D",
+   "source": "medlineplus_diabetic_diet.txt",
+   "quote": "Nonfat or low-fat dairy, such as milk, yogurt, and cheese"
+  },
+  {
+   "s": "REC_LOWFAT_DAIRY",
+   "rel": "involves",
+   "o": "food:sữa tươi",
+   "source": "medlineplus_diabetic_diet.txt",
+   "quote": "Nonfat or low-fat dairy, such as milk, yogurt, and cheese"
+  },
+  {
+   "s": "REC_LOWFAT_DAIRY",
+   "rel": "involves",
+   "o": "food:sữa chua",
+   "source": "medlineplus_diabetic_diet.txt",
+   "quote": "Nonfat or low-fat dairy, such as milk, yogurt, and cheese"
+  },
+  {
+   "s": "REC_LIMIT_SUGARY_DRINKS",
+   "rel": "recommended_for",
+   "o": "T2D",
+   "source": "medlineplus_diabetic_diet.txt",
+   "quote": "Drinks with added sugars, such as juice, regular soda, and regular sports or energy drinks"
+  },
+  {
+   "s": "REC_LIMIT_SUGARY_DRINKS",
+   "rel": "recommended_for",
+   "o": "OBESITY",
+   "source": "medlineplus_diabetic_diet.txt",
+   "quote": "Drinks with added sugars, such as juice, regular soda, and regular sports or energy drinks"
+  },
+  {
+   "s": "REC_LIMIT_SUGARY_DRINKS",
+   "rel": "involves",
+   "o": "food:nước ngọt có ga",
+   "source": "medlineplus_diabetic_diet.txt",
+   "quote": "Drinks with added sugars, such as juice, regular soda, and regular sports or energy drinks"
+  },
+  {
+   "s": "REC_LIMIT_SUGARY_DRINKS",
+   "rel": "involves",
+   "o": "food:nước cam",
+   "source": "medlineplus_diabetic_diet.txt",
+   "quote": "Drinks with added sugars, such as juice, regular soda, and regular sports or energy drinks"
+  },
+  {
+   "s": "REC_LIMIT_SWEETS",
+   "rel": "recommended_for",
+   "o": "T2D",
+   "source": "medlineplus_diabetic_diet.txt",
+   "quote": "Sugary foods, such as candy, cookies, cake, ice cream"
+  },
+  {
+   "s": "REC_LIMIT_SWEETS",
+   "rel": "involves",
+   "o": "food:đường",
+   "source": "medlineplus_diabetic_diet.txt",
+   "quote": "Sugary foods, such as candy, cookies, cake, ice cream"
+  },
+  {
+   "s": "REC_LIMIT_SWEETS",
+   "rel": "involves",
+   "o": "food:sữa đặc",
+   "source": "medlineplus_diabetic_diet.txt",
+   "quote": "Sugary foods, such as candy, cookies, cake, ice cream"
+  },
+  {
+   "s": "food:cơm trắng",
+   "rel": "belongs_to",
+   "o": "FG_STARCH",
+   "source": "project"
+  },
+  {
+   "s": "food:cơm gạo lứt",
+   "rel": "belongs_to",
+   "o": "FG_STARCH",
+   "source": "project"
+  },
+  {
+   "s": "food:xôi",
+   "rel": "belongs_to",
+   "o": "FG_STARCH",
+   "source": "project"
+  },
+  {
+   "s": "food:bún",
+   "rel": "belongs_to",
+   "o": "FG_STARCH",
+   "source": "project"
+  },
+  {
+   "s": "food:miến khô",
+   "rel": "belongs_to",
+   "o": "FG_STARCH",
+   "source": "project"
+  },
+  {
+   "s": "food:bánh mì",
+   "rel": "belongs_to",
+   "o": "FG_STARCH",
+   "source": "project"
+  },
+  {
+   "s": "food:khoai lang luộc",
+   "rel": "belongs_to",
+   "o": "FG_STARCH",
+   "source": "project"
+  },
+  {
+   "s": "food:khoai tây luộc",
+   "rel": "belongs_to",
+   "o": "FG_STARCH",
+   "source": "project"
+  },
+  {
+   "s": "food:ngô luộc",
+   "rel": "belongs_to",
+   "o": "FG_STARCH",
+   "source": "project"
+  },
+  {
+   "s": "food:cháo yến mạch",
+   "rel": "belongs_to",
+   "o": "FG_STARCH",
+   "source": "project"
+  },
+  {
+   "s": "food:mì gói",
+   "rel": "belongs_to",
+   "o": "FG_STARCH",
+   "source": "project"
+  },
+  {
+   "s": "food:thịt gà",
+   "rel": "belongs_to",
+   "o": "FG_PROTEIN",
+   "source": "project"
+  },
+  {
+   "s": "food:thịt lợn nạc",
+   "rel": "belongs_to",
+   "o": "FG_PROTEIN",
+   "source": "project"
+  },
+  {
+   "s": "food:thịt bò",
+   "rel": "belongs_to",
+   "o": "FG_PROTEIN",
+   "source": "project"
+  },
+  {
+   "s": "food:cá rô phi",
+   "rel": "belongs_to",
+   "o": "FG_PROTEIN",
+   "source": "project"
+  },
+  {
+   "s": "food:trứng gà luộc",
+   "rel": "belongs_to",
+   "o": "FG_PROTEIN",
+   "source": "project"
+  },
+  {
+   "s": "food:đậu phụ",
+   "rel": "belongs_to",
+   "o": "FG_PROTEIN",
+   "source": "project"
+  },
+  {
+   "s": "food:tôm",
+   "rel": "belongs_to",
+   "o": "FG_PROTEIN",
+   "source": "project"
+  },
+  {
+   "s": "food:sữa tươi",
+   "rel": "belongs_to",
+   "o": "FG_DAIRY",
+   "source": "project"
+  },
+  {
+   "s": "food:sữa chua",
+   "rel": "belongs_to",
+   "o": "FG_DAIRY",
+   "source": "project"
+  },
+  {
+   "s": "food:sữa đặc",
+   "rel": "belongs_to",
+   "o": "FG_DAIRY",
+   "source": "project"
+  },
+  {
+   "s": "food:sữa đậu nành",
+   "rel": "belongs_to",
+   "o": "FG_DAIRY",
+   "source": "project"
+  },
+  {
+   "s": "food:rau muống",
+   "rel": "belongs_to",
+   "o": "FG_VEG",
+   "source": "project"
+  },
+  {
+   "s": "food:bắp cải",
+   "rel": "belongs_to",
+   "o": "FG_VEG",
+   "source": "project"
+  },
+  {
+   "s": "food:cà rốt",
+   "rel": "belongs_to",
+   "o": "FG_VEG",
+   "source": "project"
+  },
+  {
+   "s": "food:bông cải xanh",
+   "rel": "belongs_to",
+   "o": "FG_VEG",
+   "source": "project"
+  },
+  {
+   "s": "food:cà chua",
+   "rel": "belongs_to",
+   "o": "FG_VEG",
+   "source": "project"
+  },
+  {
+   "s": "food:dưa chuột",
+   "rel": "belongs_to",
+   "o": "FG_VEG",
+   "source": "project"
+  },
+  {
+   "s": "food:bí đỏ",
+   "rel": "belongs_to",
+   "o": "FG_VEG",
+   "source": "project"
+  },
+  {
+   "s": "food:mướp đắng",
+   "rel": "belongs_to",
+   "o": "FG_VEG",
+   "source": "project"
+  },
+  {
+   "s": "food:giá đỗ",
+   "rel": "belongs_to",
+   "o": "FG_VEG",
+   "source": "project"
+  },
+  {
+   "s": "food:chuối",
+   "rel": "belongs_to",
+   "o": "FG_FRUIT",
+   "source": "project"
+  },
+  {
+   "s": "food:cam",
+   "rel": "belongs_to",
+   "o": "FG_FRUIT",
+   "source": "project"
+  },
+  {
+   "s": "food:táo",
+   "rel": "belongs_to",
+   "o": "FG_FRUIT",
+   "source": "project"
+  },
+  {
+   "s": "food:xoài",
+   "rel": "belongs_to",
+   "o": "FG_FRUIT",
+   "source": "project"
+  },
+  {
+   "s": "food:đu đủ",
+   "rel": "belongs_to",
+   "o": "FG_FRUIT",
+   "source": "project"
+  },
+  {
+   "s": "food:dưa hấu",
+   "rel": "belongs_to",
+   "o": "FG_FRUIT",
+   "source": "project"
+  },
+  {
+   "s": "food:nho",
+   "rel": "belongs_to",
+   "o": "FG_FRUIT",
+   "source": "project"
+  },
+  {
+   "s": "food:bưởi",
+   "rel": "belongs_to",
+   "o": "FG_FRUIT",
+   "source": "project"
+  },
+  {
+   "s": "food:sầu riêng",
+   "rel": "belongs_to",
+   "o": "FG_FRUIT",
+   "source": "project"
+  },
+  {
+   "s": "food:mít",
+   "rel": "belongs_to",
+   "o": "FG_FRUIT",
+   "source": "project"
+  },
+  {
+   "s": "food:vải",
+   "rel": "belongs_to",
+   "o": "FG_FRUIT",
+   "source": "project"
+  },
+  {
+   "s": "food:nhãn",
+   "rel": "belongs_to",
+   "o": "FG_FRUIT",
+   "source": "project"
+  },
+  {
+   "s": "food:ổi",
+   "rel": "belongs_to",
+   "o": "FG_FRUIT",
+   "source": "project"
+  },
+  {
+   "s": "food:nước cam",
+   "rel": "belongs_to",
+   "o": "FG_SUGAR",
+   "source": "project"
+  },
+  {
+   "s": "food:đường",
+   "rel": "belongs_to",
+   "o": "FG_SUGAR",
+   "source": "project"
+  },
+  {
+   "s": "food:mật ong",
+   "rel": "belongs_to",
+   "o": "FG_SUGAR",
+   "source": "project"
+  },
+  {
+   "s": "food:nước ngọt có ga",
+   "rel": "belongs_to",
+   "o": "FG_SUGAR",
+   "source": "project"
+  },
+  {
+   "s": "food:đậu phộng",
+   "rel": "belongs_to",
+   "o": "FG_NUTS",
+   "source": "project"
+  },
+  {
+   "s": "food:hạt điều",
+   "rel": "belongs_to",
+   "o": "FG_NUTS",
+   "source": "project"
+  }
+ ]
+}

@@ -62,8 +62,9 @@ MATCH p=(:LabTest)-[:indicates]->(:Condition) RETURN p
 
 ### Cấu trúc đồ thị
 
-108 nút, 220 cạnh, 5 loại cạnh. Mỗi loại cạnh có một nguồn gốc và độ tin cậy riêng, không trộn làm một
-loại "có liên quan":
+271 nút (14 nhãn), 1.088 cạnh (23 loại). Mỗi loại cạnh có một nguồn gốc và độ tin cậy riêng, không trộn làm một
+loại "có liên quan". Bảng dưới là phần lõi; phần thuốc, biến chứng, khuyến nghị, gen và nguồn xem
+`kb/graph/curated.json` (dựng bằng `tools/build_kg_curated.py`, mỗi cạnh có câu trích nguyên văn):
 
 | Loại cạnh | Nối | Nguồn | Độ tin cậy | Số cạnh |
 |---|---|---|---|---|
@@ -93,7 +94,7 @@ Mở Explorer tới `C:\DATA\diacare-mas\neo4j_data\data\databases\neo4j\` sẽ 
 nằm trong container.
 
 **Bằng chứng dữ liệu lưu bền**: sau khi nạp, `tools/kg_neo4j.py` khởi động lại Neo4j rồi đếm lại số nút và in
-ra `Sau khi khởi động lại Neo4j: còn 108 nút`. Neo4j ghi vào nhật ký giao dịch trước rồi mới chép sang
+ra `Sau khi khởi động lại Neo4j: còn <số nút> nút` (271 khi chưa nạp bài web). Neo4j ghi vào nhật ký giao dịch trước rồi mới chép sang
 `neostore`, giống redo log của MySQL; khi tắt êm nó chép hết.
 
 **Nguồn gốc của đồ thị** là các tệp trong repo: `kb/*.txt`, `kb/graph/brfss_associations.json`,
@@ -196,7 +197,7 @@ Cùng một kho `kb/` được dùng **hai cách**: Retriever cắt thành đo�
 | Graph agent | `src/diacare/kg.py:412` `GraphAgent` |
 | Chọn Neo4j hay networkx | `src/diacare/factory.py:119` `make_graph_agent` |
 | Orchestrator gọi Graph agent | `src/diacare/orchestrator.py:110` |
-| Ghép tri thức đồ thị vào ngữ cảnh LLM (ngân sách 300 token) | `src/diacare/context.py:56` |
+| Ghép tri thức đồ thị vào ngữ cảnh LLM (ngân sách 400 token) | `src/diacare/context.py:56` |
 | Đưa vào prompt | `src/diacare/advisor.py:25` |
 
 ## 5. Câu hỏi thầy có thể hỏi

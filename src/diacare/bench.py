@@ -390,7 +390,8 @@ def build_report(results_by_model, meta):
 
     out += ["## 7. Predictor", ""]
     pm = meta.get("predictor_metrics")
-    ms = (pm or {}).get("multisource") if (pm or {}).get("current") == "multisource" else None
+    cur = (pm or {}).get("current")
+    ms = (pm or {}).get(cur) if cur in ("dl", "multisource") else None
     if ms:
         out.append(f"- Nguồn: {ms.get('source', 'n/a')}; mô hình: {ms.get('model', 'n/a')}")
         out.append("- Dữ liệu huấn luyện: " + ", ".join(f"{k} {v}" for k, v in ms.get("train_rows", {}).items()))

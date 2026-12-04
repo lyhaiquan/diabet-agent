@@ -109,7 +109,7 @@ def test_to_cypher_is_idempotent_merge():
 
 @pytest.mark.skipif(not DEFAULT_STATS.exists(), reason="chưa chạy tools/build_kg_stats.py")
 def test_default_graph_on_real_kb():
-    g = load_default_graph()
+    g = load_default_graph(web=False)   # cạnh claims_risk từ web được đếm ở test_web_ingest
     s = structure(g)
     assert s["by_relation"]["associated_with"] >= 8
     assert s["claim_verdicts"].get("mâu thuẫn", 0) == 0

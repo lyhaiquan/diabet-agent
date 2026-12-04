@@ -47,6 +47,22 @@ QUERIES = [
     ("Năm món nhiều tinh bột nhất trên 100 g",
      """MATCH (f:Food)-[r:contains]->(:Nutrient {id: 'carb_g'})
         RETURN f.name AS mon, r.g_per_100g AS carb_g ORDER BY carb_g DESC LIMIT 5"""),
+    ("Thuốc nào chống chỉ định hoặc cần thận trọng khi có bệnh thận do đái tháo đường?",
+     """MATCH (d:Drug)-[r:contraindicated_in|caution_in]->(:Complication {id: 'COMP_KIDNEY'})
+        RETURN d.name AS thuoc, type(r) AS quan_he, r.note AS ghi_chu, r.sentence AS cau_trich, r.source AS nguon"""),
+    ("Biến chứng thận: kiểm tra bằng gì, nên làm gì, nguồn nào?",
+     """MATCH (c:Complication {id: 'COMP_KIDNEY'})
+        OPTIONAL MATCH (c)-[:screened_by]->(t:LabTest)
+        OPTIONAL MATCH (r:Recommendation)-[:recommended_for]->(c)
+        OPTIONAL MATCH (c)-[:from_source]->(s:Source)
+        RETURN collect(DISTINCT t.name) AS xet_nghiem, collect(DISTINCT r.name) AS khuyen_nghi,
+               collect(DISTINCT s.name) AS nguon"""),
+    ("Nhiều bước: yếu tố nguy cơ -> gen chung -> ĐTĐ típ 2 (PrimeKG)",
+     """MATCH (f:RiskFactor)-[:has_gene]->(g:Gene)-[:linked_to]->(:Condition {id: 'T2D'})
+        RETURN f.name AS yeu_to, count(g) AS so_gen, collect(g.name)[..5] AS vi_du ORDER BY so_gen DESC"""),
+    ("Đếm nút theo nhãn",
+     """MATCH (n:Entity) RETURN [l IN labels(n) WHERE l <> 'Entity'][0] AS nhan, count(*) AS so_nut
+        ORDER BY so_nut DESC"""),
     ("Đếm cạnh theo loại",
      """MATCH ()-[r]->() RETURN type(r) AS loai_canh, count(*) AS so_canh ORDER BY so_canh DESC"""),
 ]

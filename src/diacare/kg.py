@@ -14,6 +14,14 @@ Ba nguồn cạnh có độ tin cậy khác nhau nên không được trộn là
     RiskFactor -[shares_genes {n_genes, genes, primekg_nodes}]-> Condition   PrimeKG v2.1 (tools/primekg_subgraph.py)
   Số gen mà PrimeKG nối với cả yếu tố lẫn T2D. Không phải mức nguy cơ; dùng cho các yếu tố BRFSS không đo
   (trầm cảm, PCOS...) để có thêm một nguồn độc lập ngoài lời tài liệu.
+    RiskFactor -[has_gene]-> Gene -[linked_to]-> Condition                   các gen chung ấy, mỗi gen một nút
+- Tra cứu có câu trích nguyên văn (kb/graph/curated.json, dựng bằng tools/build_kg_curated.py từ nhãn thuốc FDA,
+  NIDDK và MedlinePlus):
+    Drug -[treats | helps_with | reduces_risk_of | contraindicated_in | caution_in | may_cause | safe_in]-> ...
+    Complication -[complication_of]-> Condition, -[screened_by]-> LabTest, -[leads_to]-> Complication
+    RiskFactor -[worsens]-> Complication;  Recommendation -[recommended_for | involves]-> ...
+    Food -[belongs_to]-> FoodCategory (nhóm do dự án tự phân)
+- Nguồn gốc: mọi nút có cạnh -[from_source]-> Source (tài liệu, nhãn thuốc, BRFSS, PrimeKG, USDA, trang web).
 
 Điểm chính: một cạnh claims_risk có thể đem đối chiếu với cạnh associated_with cùng cặp nút
 (verify_claims). Yếu tố nào không có cột trong BRFSS (tiền sử gia đình, chủng tộc, thai kỳ...) thì không
@@ -24,6 +32,7 @@ Mặc định chạy trên networkx trong bộ nhớ, không cần máy chủ. X
 """
 import json
 import re
+import threading
 from pathlib import Path
 
 import networkx as nx
@@ -39,6 +48,7 @@ GENE_EXAMPLES = 3   # số gen ví dụ đưa vào ngữ cảnh của Advisor
 DEFAULT_CYPHER = ROOT / "DB_diabet.cypher"
 DEFAULT_FOODS = ROOT / "data" / "nutrition" / "vn_foods.json"
 DEFAULT_KB = ROOT / "kb"
+DEFAULT_CURATED = ROOT / "kb" / "graph" / "curated.json"
 
 TARGET = "T2D"   # nút đích của mọi cạnh nguy cơ: đái tháo đường típ 2
 
@@ -109,7 +119,8 @@ _PREVENT = re.compile(r"prevent or delay|ways to prevent|contribute to developin
 # Ngưỡng coi một mối liên hệ là đáng kể: OR nằm ngoài [1/1.1; 1.1] thì mới xét dấu.
 OR_WEAK = 1.1
 
-NUTRIENTS = {"carb_g": "Tinh bột (carb)", "sugar_g": "Đường", "fiber_g": "Chất xơ"}
+NUTRIENTS = {"carb_g": "Tinh bột (carb)", "sugar_g": "Đường", "fiber_g": "Chất xơ", "protein_g": "Chất đạm",
+             "fat_g": "Chất béo", "kcal": "Năng lượng"}
 
 
 def _sentences(text):
@@ -225,10 +236,11 @@ def _food_edges(g, foods):
         for key in NUTRIENTS:
             v = f.get("per_100g", {}).get(key)
             if v is not None:
-                g.add_edge(fid, key, key="usda", rel="contains", g_per_100g=float(v), source="usda_fdc")
+                amount = {"kcal_per_100g" if key == "kcal" else "g_per_100g": float(v)}
+                g.add_edge(fid, key, key="usda", rel="contains", source="usda_fdc", **amount)
 
 
-def build_graph(stats=None, foods=None, docs=None, genes=None):
+def build_graph(stats=None, foods=None, docs=None, genes=None, curated=None):
     """Dựng đồ thị từ các nguồn. Thiếu nguồn nào thì bỏ loại cạnh đó, không báo lỗi."""
     g = nx.MultiDiGraph()
     _lab_edges(g)
@@ -257,7 +269,89 @@ def build_graph(stats=None, foods=None, docs=None, genes=None):
                 g.add_edge(fid, TARGET, key="primekg", rel="shares_genes", n_genes=int(e["shared_genes"]),
                            genes=", ".join(e["genes"]), primekg_nodes=", ".join(e["primekg_nodes"]),
                            source="primekg_2.1")
+        _gene_nodes(g, genes)
+    if curated:
+        _add_curated(g, curated)
+    _add_sources(g, {**_kb_sources(docs), **{k: (v["name"], v.get("url"))
+                                             for k, v in (curated or {}).get("sources", {}).items()}})
     return g
+
+
+def _gene_nodes(g, genes):
+    """Từng gen chung thành một nút: yếu tố -[has_gene]-> gen -[linked_to]-> ĐTĐ típ 2 (theo PrimeKG)."""
+    for fid, e in genes.get("factors", {}).items():
+        if fid not in RISK_FACTORS:
+            continue
+        for gene in e.get("genes", []):
+            gid = "gene:" + gene
+            if gid not in g:
+                g.add_node(gid, label="Gene", name=gene)
+                g.add_edge(gid, TARGET, key="primekg", rel="linked_to", source="primekg_2.1")
+            g.add_edge(fid, gid, key="primekg", rel="has_gene", source="primekg_2.1")
+
+
+def _add_curated(g, cur):
+    """Nút và cạnh tra cứu từ kb/graph/curated.json. Cạnh có đầu mút chưa có trong đồ thị (ví dụ món ăn khi không
+    nạp bảng dinh dưỡng) thì bỏ qua."""
+    for n in cur.get("nodes", []):
+        if n["id"] not in g:
+            g.add_node(n["id"], **{k: v for k, v in n.items() if k not in ("id", "vi")})
+    for i, e in enumerate(cur.get("edges", [])):
+        if e["s"] in g and e["o"] in g:
+            extra = {k: e[k] for k in ("note", "label_drug") if e.get(k)}
+            if e.get("quote"):
+                extra["sentence"] = e["quote"]
+            g.add_edge(e["s"], e["o"], key=f"cur:{i}", rel=e["rel"], source=e["source"], **extra)
+
+
+# Nguồn cố định (không phải tài liệu trong kb/ hay trang đã tải).
+SOURCE_INFO = {
+    "ada_2024": ("ADA Standards of Care 2024: ngưỡng xét nghiệm", "https://diabetesjournals.org/care/issue/47/Supplement_1"),
+    "rules.py": ("Luật an toàn của DiaCare (src/diacare/rules.py)", None),
+    "usda_fdc": ("USDA FoodData Central", "https://fdc.nal.usda.gov/"),
+    "brfss_2015": ("CDC BRFSS 2015 (253.680 người trả lời)", "https://www.cdc.gov/brfss/"),
+    "primekg_2.1": ("PrimeKG 2.1 (Harvard)", "https://github.com/mims-harvard/PrimeKG"),
+    "project": ("Phân nhóm thực phẩm của dự án DiaCare", None),
+}
+_KB_HEADER = re.compile(r"Nguồn:\s*(.+?),\s*(https?://\S+)")
+
+
+def _kb_sources(docs):
+    """Tên và đường link của từng tài liệu kb/ lấy từ dòng đầu "Nguồn: <nơi>, <url> (tải ngày ...)"."""
+    out = {}
+    for name, text in docs or []:
+        m = _KB_HEADER.search(text.split("\n", 1)[0])
+        out[name] = (f"{m.group(1).strip()}: {name.rsplit('.', 1)[0]}", m.group(2)) if m else (name, None)
+    return out
+
+
+def _src_key(d):
+    """Khoá nút nguồn của một cạnh: cạnh web theo từng trang (page:<id bài>), cạnh khác theo tên nguồn."""
+    return "page:" + d["page"] if d.get("page") else d.get("source")
+
+
+def _add_sources(g, info=None):
+    """Mỗi nguồn thành một nút Source; nút nào có cạnh mang nguồn đó thì nối -[from_source]-> nút nguồn.
+    Gọi lại nhiều lần không nhân đôi (nạp thêm trang web thì chỉ thêm phần mới)."""
+    info = {**SOURCE_INFO, **(info or {})}
+    for u, _, d in list(g.edges(data=True)):
+        src = _src_key(d)
+        if not src or d["rel"] == "from_source":
+            continue
+        name, url = info.get(src) or ((src, d.get("url")) if d.get("provenance") == "web" else (src, None))
+        sid = "src:" + src
+        if sid not in g:
+            g.add_node(sid, label="Source", name=name, url=url or "")
+        if not g.has_edge(u, sid, key="src"):
+            g.add_edge(u, sid, key="src", rel="from_source", url=url or "")
+    # nút chỉ đứng ở đầu nhận (xét nghiệm, tác dụng phụ, tình trạng...) lấy nguồn của các cạnh đi vào nó
+    for v in list(g.nodes):
+        if g.nodes[v].get("label") == "Source" or any(d["rel"] == "from_source" for *_, d in g.out_edges(v, data=True)):
+            continue
+        for _, _, d in list(g.in_edges(v, data=True)):
+            sid = "src:" + _src_key(d) if _src_key(d) else None
+            if sid in g and not g.has_edge(v, sid, key="src"):
+                g.add_edge(v, sid, key="src", rel="from_source", url=g.nodes[sid].get("url", ""))
 
 
 def _read_json(path):
@@ -266,12 +360,217 @@ def _read_json(path):
 
 
 def load_default_graph(stats_path=DEFAULT_STATS, foods_path=DEFAULT_FOODS, kb_dir=DEFAULT_KB,
-                       genes_path=DEFAULT_GENES):
+                       genes_path=DEFAULT_GENES, web=True, curated_path=DEFAULT_CURATED):
     from diacare.kb import load_kb
+    from diacare.web_ingest import load_records
     stats = _read_json(stats_path)
     foods = (_read_json(foods_path) or {}).get("foods")
     docs = load_kb(kb_dir) if Path(kb_dir).is_dir() else None
-    return build_graph(stats, foods, docs, _read_json(genes_path))
+    if docs:   # bài nạp từ web đã có bộ ba được kiểm tra riêng (add_web_record), không trích khẳng định lần hai
+        docs = [(n, t) for n, t in docs if not n.startswith("web_")]
+    g = build_graph(stats, foods, docs, _read_json(genes_path), _read_json(curated_path))
+    for rec in (load_records(kb_dir) if web else ()):   # tri thức nạp từ đường link (diacare.web_ingest)
+        add_web_record(g, rec, stats)
+    return g
+
+
+# ---------- tri thức nạp từ web ----------
+
+def add_web_record(g, rec, stats=None):
+    """Thêm các bộ ba của một trang web vào đồ thị. Nút đã chuẩn hoá (T2D, yếu tố nguy cơ, triệu chứng, món ăn)
+    dùng lại nút sẵn có; nút mới mang id web:<loại>:<slug>. Yếu tố nguy cơ -> T2D thành cạnh claims_risk như tài liệu
+    kb/, được đối chiếu với BRFSS. Các quan hệ khác giữ tên quan hệ, gắn nguồn và câu gốc. Trả số cạnh đã thêm."""
+    from diacare.web_ingest import norm
+    added = 0
+    for i, t in enumerate(rec.get("triples", [])):
+        for nid, lab, name in ((t["s_id"], t["s_label"], t["s_name"]), (t["o_id"], t["o_label"], t["o_name"])):
+            if nid not in g:
+                g.add_node(nid, label=lab, name=name, provenance="web", source=rec["domain"])
+            g.nodes[nid].setdefault("norm", norm(g.nodes[nid].get("name", name)))
+        base = dict(source=rec["domain"], page=rec["id"], url=rec["url"], title=rec.get("title", ""),
+                    sentence=t["evidence"][:300],
+                    provenance="web", extractor=rec.get("extractor", ""))
+        if t["relation"] == "risk_factor_of" and t["s_id"] in RISK_FACTORS and t["o_id"] == TARGET:
+            claim = {"factor": t["s_id"], "direction": t["direction"], "source": rec["domain"]}
+            verdict = verify_claim(claim, stats)["verdict"] if stats else "chưa đối chiếu"
+            g.add_edge(t["s_id"], TARGET, key="web:" + rec["id"], rel="claims_risk", direction=t["direction"],
+                       verdict=verdict, **base)
+        else:
+            g.add_edge(t["s_id"], t["o_id"], key=f"web:{rec['id']}:{i}", rel=t["relation"],
+                       verdict="chưa đối chiếu", **base)
+        added += 1
+    _add_sources(g, {"page:" + rec["id"]: (rec.get("title") or rec["domain"], rec["url"])})
+    return added
+
+
+# Gợi ý quan hệ theo từ trong câu hỏi (không dấu): hỏi "triệu chứng" thì lấy cạnh symptom_of...
+REL_HINTS = {"symptom_of": r"trieu chung|dau hieu|bieu hien", "complication_of": r"bien chung",
+             "treats": r"thuoc|dieu tri|chua", "recommended_for": r"\ban\b|thuc pham|mon|che do an|kieng",
+             "avoid_for": r"\ban\b|thuc pham|mon|che do an|kieng", "diagnoses": r"xet nghiem|chan doan"}
+_GENERIC = {TARGET, "PREDIABETES_LAB"}
+_PRE = re.compile(r"\btien\b")   # câu hỏi có nhắc "tiền (đái tháo đường)"
+
+
+def _web_line(f):
+    from diacare.web_ingest import REL_VI
+    title = (f.get("title") or "").strip()[:80]
+    page = f"trang \u201c{title}\u201d ({f['url']})" if title and f.get("url") else (f.get("url") or f["source"])
+    return (f"Theo {page}: {f['s']} {REL_VI.get(f['rel'], f['rel'])} {f['o']} "
+            f"(câu gốc: \u201c{f['sentence'][:160]}\u201d; lời trang web, chưa đối chiếu dữ liệu).")
+
+
+def web_facts(g, question, limit=4):
+    """Cạnh lấy từ web liên quan tới câu hỏi: ưu tiên cạnh có tên thực thể xuất hiện trong câu hỏi, sau đó tới
+    cạnh có quan hệ khớp từ gợi ý (\"triệu chứng\", \"biến chứng\", \"thuốc\", \"ăn\")."""
+    from diacare.web_ingest import norm
+    q = norm(question)
+    hint = {rel for rel, rx in REL_HINTS.items() if re.search(rx, q)}
+    pre = bool(_PRE.search(q))
+    direct, by_rel = [], []
+    for u, v, d in g.edges(data=True):
+        if d.get("provenance") != "web" or d["rel"] == "claims_risk":
+            continue
+        su, sv = g.nodes[u], g.nodes[v]
+        nu, nv = su.get("norm") or norm(su.get("name", "")), sv.get("norm") or norm(sv.get("name", ""))
+        f = {"s": su.get("name", u), "rel": d["rel"], "o": sv.get("name", v), "source": d["source"],
+             "url": d.get("url"), "title": d.get("title", ""), "sentence": d.get("sentence", "")}
+        if (len(nu) >= 3 and nu in q) or (v not in _GENERIC and len(nv) >= 3 and nv in q):
+            direct.append(f)
+        elif d["rel"] in hint and (pre or "PREDIABETES_LAB" not in (u, v)):
+            by_rel.append(f)
+    return (direct + by_rel)[:limit]
+
+
+# ---------- thuốc, biến chứng, khuyến nghị (nút tra cứu) ----------
+
+_CURATED = None
+
+
+def curated_nodes():
+    """Nút tra cứu kèm cách gọi tiếng Việt (vi), đọc một lần từ kb/graph/curated.json."""
+    global _CURATED
+    if _CURATED is None:
+        _CURATED = {n["id"]: n for n in (_read_json(DEFAULT_CURATED) or {}).get("nodes", [])}
+    return _CURATED
+
+
+def _has_alias(text, aliases):
+    """So khớp nguyên từ. Câu hỏi có dấu thì so có dấu ("mắt" khác "mất"); gõ không dấu thì so không dấu."""
+    accented = text != strip_accents(text)
+    for a in aliases:
+        a = a.lower() if accented else strip_accents(a.lower())
+        if re.search(r"(?<!\w)" + re.escape(a) + r"(?!\w)", text):
+            return True
+    return False
+
+
+def link_entities(question, labels=("Drug", "Complication", "Condition")):
+    """Nối câu hỏi vào nút thuốc / biến chứng / tình trạng của bảng tra cứu."""
+    import unicodedata
+    q = unicodedata.normalize("NFC", question.lower())
+    return [nid for nid, n in curated_nodes().items() if n.get("label") in labels and _has_alias(q, n.get("vi", []))]
+
+
+SKIP_RELS = {"from_source", "contains", "belongs_to", "has_gene", "linked_to"}
+
+
+def node_facts(g, nid):
+    """Các cạnh vào/ra của một nút (bỏ cạnh nguồn, dinh dưỡng, gen), dạng dùng chung với bản Neo4j."""
+    if nid not in g:
+        return None
+    edges = []
+    for direction, it in (("out", g.out_edges(nid, data=True)), ("in", g.in_edges(nid, data=True))):
+        for u, v, d in it:
+            if d["rel"] in SKIP_RELS:
+                continue
+            o = v if direction == "out" else u
+            edges.append(dict(dir=direction, rel=d["rel"], id=o, name=g.nodes[o].get("name", o),
+                              label=g.nodes[o].get("label"), note=d.get("note", ""), source=d.get("source", "")))
+    return {"id": nid, "name": g.nodes[nid].get("name", nid), "label": g.nodes[nid].get("label"), "edges": edges}
+
+
+def _src_short(src):
+    if src.startswith("fda_"):
+        return "nhãn thuốc FDA"
+    if src.startswith("niddk_"):
+        return "NIDDK"
+    if src.startswith("medlineplus"):
+        return "MedlinePlus"
+    return {"brfss_2015": "BRFSS", "primekg_2.1": "PrimeKG", "ada_2024": "ADA"}.get(src, "")
+
+
+def _pick(f, rel, direction, limit=5, note=True):
+    out = []
+    for e in f["edges"]:
+        if e["rel"] == rel and e["dir"] == direction:
+            x = e["name"] + (f" ({e['note']})" if note and e.get("note") and e["note"] != "cảnh báo đóng khung" else "")
+            if x not in out:
+                out.append(x)
+    return out[:limit]
+
+
+def _sources_of(f, rels):
+    s = sorted({_src_short(e["source"]) for e in f["edges"] if e["rel"] in rels} - {""})
+    return ", ".join(s)
+
+
+DRUG_PARTS = [("treats", "dùng cho"), ("helps_with", "có thể giúp"), ("reduces_risk_of", "nhãn/tài liệu ghi giảm nguy cơ"),
+              ("contraindicated_in", "chống chỉ định khi"), ("caution_in", "thận trọng khi"), ("may_cause", "có thể gây"),
+              ("safe_in", "an toàn khi")]
+TARGET_PARTS = [("worsens", "in", "yếu tố làm nặng"), ("leads_to", "in", "hậu quả của"), ("leads_to", "out", "có thể dẫn tới"),
+                ("screened_by", "out", "kiểm tra bằng"), ("recommended_for", "in", "khuyến nghị"),
+                ("reduces_risk_of", "in", "thuốc được ghi giảm nguy cơ"), ("contraindicated_in", "in", "chống chỉ định với"),
+                ("caution_in", "in", "thận trọng với"), ("may_cause", "in", "có thể do thuốc"), ("safe_in", "in", "thuốc an toàn")]
+
+
+def describe_entity(f):
+    """Một dòng ngữ cảnh cho nút thuốc / biến chứng / tình trạng. Dòng thuốc luôn ghi là thông tin tham khảo."""
+    if f["label"] == "Drug":
+        parts = [f"{f['name']} (thông tin tham khảo; dùng hay đổi thuốc do bác sĩ quyết định):"]
+        parts += [f"{txt} {', '.join(xs)};" for rel, txt in DRUG_PARTS if (xs := _pick(f, rel, "out"))]
+    else:
+        parts = [f"{f['name']}:"]
+        if any(e["rel"] == "complication_of" and e["dir"] == "out" for e in f["edges"]):
+            parts.append("biến chứng của đái tháo đường;")
+        parts += [f"{txt}: {', '.join(xs)};" for rel, d, txt in TARGET_PARTS
+                  if (xs := _pick(f, rel, d, limit=3, note=(rel != "recommended_for")))]
+    src = _sources_of(f, {r for r, _ in DRUG_PARTS} | {r for r, _, _ in TARGET_PARTS} | {"complication_of"})
+    return " ".join(parts).rstrip(";") + (f" (nguồn: {src})." if src else ".")
+
+
+_ADVICE = re.compile(r"\bnen\b|lam gi|lam sao|cach nao|phong ngua|phong benh|khuyen|can lam")
+_MED = re.compile(r"\bthuoc\b(?! la)")
+
+
+def curated_lines(backend, question, limit=3):
+    """Dòng ngữ cảnh từ phần tra cứu: thuốc/biến chứng nhắc trong câu hỏi, khuyến nghị cho yếu tố nguy cơ khi hỏi
+    "nên làm gì", danh sách biến chứng / nhóm thuốc khi hỏi chung. Trả (dòng, các nút đã dùng)."""
+    q = strip_accents(question.lower())
+    ents = link_entities(question)
+    lines, used = [], []
+    for nid in ents[:limit]:
+        f = backend.node_facts(nid)
+        if f and f["edges"]:
+            lines.append(describe_entity(f))
+            used.append(nid)
+    if _ADVICE.search(q):
+        for fid in link_factors(question)[:2]:
+            f = backend.node_facts(fid)
+            recs = _pick(f, "recommended_for", "in", limit=4, note=False) if f else []
+            if recs:
+                lines.append(f"Khuyến nghị cho {f['name'].lower()} (nguồn: {_sources_of(f, {'recommended_for'})}): "
+                             + "; ".join(recs) + ".")
+                used.append(fid)
+    generic_comp = "bien chung" in q and not any(curated_nodes()[e]["label"] == "Complication" for e in ents)
+    generic_drug = _MED.search(q) and not any(curated_nodes()[e]["label"] == "Drug" for e in ents)
+    if generic_comp or generic_drug:
+        t = backend.node_facts(TARGET) or {"edges": []}
+        if generic_comp and (xs := _pick(t, "complication_of", "in", limit=12)):
+            lines.append("Biến chứng của đái tháo đường trong đồ thị (nguồn: MedlinePlus): " + ", ".join(xs) + ".")
+        if generic_drug and (xs := _pick(t, "treats", "in", limit=12)):
+            lines.append("Các nhóm thuốc điều trị đái tháo đường típ 2 trong đồ thị (nguồn: nhãn thuốc FDA, NIDDK; "
+                         "chọn và chỉnh thuốc do bác sĩ): " + ", ".join(xs) + ".")
+    return lines[:limit], used
 
 
 # ---------- truy vấn ----------
@@ -306,8 +605,8 @@ def factor_facts(g, fid):
     genes = edges_of(g, "shares_genes", fid, TARGET)
     return {"factor": fid, "name": node["name"], "measurable": node["measurable"],
             "association": assoc[0][2] if assoc else None,
-            "claims": [{"source": d["source"], "direction": d["direction"], "verdict": d["verdict"]}
-                       for _, _, d in claims],
+            "claims": [{"source": d["source"], "direction": d["direction"], "verdict": d["verdict"],
+                        "url": d.get("url", ""), "title": d.get("title", "")} for _, _, d in claims],
             "genes": ({k: genes[0][2][k] for k in ("n_genes", "genes", "primekg_nodes")} if genes else None)}
 
 
@@ -387,8 +686,11 @@ def to_cypher(g):
 
 
 def export_cypher_file(g=None, path=DEFAULT_CYPHER):
-    """Xuất toàn bộ đồ thị tri thức ra tệp kịch bản khởi tạo Neo4j (DB_diabet.cypher)."""
-    g = g if g is not None else load_default_graph()
+    """Xuất đồ thị tri thức nền ra tệp kịch bản khởi tạo Neo4j (DB_diabet.cypher).
+
+    Không gồm cạnh nạp từ web: các bản ghi đó nằm ở kb/web_graph/ (gitignore, chứa câu trích bài viết)
+    và được nạp riêng bằng Neo4jKG.add_record, nên tệp này giống nhau trên mọi máy."""
+    g = g if g is not None else load_default_graph(web=False)
     path = Path(path)
     script = to_cypher(g)
     path.write_text(script, encoding="utf-8")
@@ -406,8 +708,42 @@ OPTIONAL MATCH (f)-[c:claims_risk]->(:Condition {id: 'T2D'})
 RETURN f.name AS name, f.measurable AS measurable,
        a {.or_marginal, .or_adjusted, .unit, .n} AS association,
        s {.n_genes, .genes, .primekg_nodes} AS genes,
-       collect(c {.source, .direction, .verdict}) AS claims
+       collect(c {.source, .direction, .verdict, url: coalesce(c.url, ''), title: coalesce(c.title, '')}) AS claims
 """
+
+
+# Cạnh lấy từ web liên quan tới câu hỏi ($q: câu hỏi đã bỏ dấu, chữ thường; $rels: quan hệ gợi ý từ câu hỏi).
+WEB_CYPHER = """
+MATCH (a:Entity)-[r]->(b:Entity)
+WHERE r.provenance = 'web' AND type(r) <> 'claims_risk'
+  AND ((size(a.norm) >= 3 AND $q CONTAINS a.norm)
+       OR (NOT b.id IN ['T2D', 'PREDIABETES_LAB'] AND size(b.norm) >= 3 AND $q CONTAINS b.norm)
+       OR (type(r) IN $rels AND ($pre OR NOT 'PREDIABETES_LAB' IN [a.id, b.id])))
+RETURN a.name AS s, type(r) AS rel, b.name AS o, r.source AS source, r.url AS url, r.title AS title,
+       r.sentence AS sentence,
+       (size(a.norm) >= 3 AND $q CONTAINS a.norm) AS direct
+ORDER BY direct DESC
+LIMIT $limit
+"""
+
+# Các cạnh vào/ra của một nút thuốc / biến chứng / tình trạng (như node_facts() bản networkx).
+NODE_CYPHER = """
+MATCH (n:Entity {id: $id})
+OPTIONAL MATCH (n)-[r]->(m:Entity) WHERE NOT type(r) IN $skip
+WITH n, collect(CASE WHEN m IS NULL THEN NULL ELSE {dir: 'out', rel: type(r), id: m.id, name: m.name,
+     label: [l IN labels(m) WHERE l <> 'Entity'][0], note: coalesce(r.note, ''), source: coalesce(r.source, '')} END) AS outs
+OPTIONAL MATCH (m2:Entity)-[r2]->(n) WHERE NOT type(r2) IN $skip
+RETURN n.name AS name, [l IN labels(n) WHERE l <> 'Entity'][0] AS label, outs,
+       collect(CASE WHEN m2 IS NULL THEN NULL ELSE {dir: 'in', rel: type(r2), id: m2.id, name: m2.name,
+     label: [l IN labels(m2) WHERE l <> 'Entity'][0], note: coalesce(r2.note, ''), source: coalesce(r2.source, '')} END) AS ins
+"""
+
+# Ghi một bộ ba vào Neo4j. Nhãn và kiểu quan hệ không truyền tham số được trong Cypher nên chỉ lấy từ danh sách cố
+# định (web_ingest.NODE_TYPES, RELATIONS); mọi giá trị lấy từ trang web đều đi qua tham số, không ghép chuỗi.
+WEB_NODE_CYPHER = "MERGE (n:Entity {{id: $id}}) SET n:{label}, n.name = coalesce(n.name, $name), n.norm = $norm, " \
+                  "n.provenance = coalesce(n.provenance, 'web'), n.url = coalesce($url, n.url)"
+WEB_EDGE_CYPHER = "MATCH (a:Entity {{id: $u}}), (b:Entity {{id: $v}}) MERGE (a)-[r:{rel} {{url: $url, key: $key}}]->(b) " \
+                  "SET r += $props"
 
 
 class Neo4jKG:
@@ -429,6 +765,45 @@ class Neo4jKG:
         return {"factor": fid, "name": r["name"], "measurable": r["measurable"],
                 "association": r["association"], "claims": r["claims"], "genes": r["genes"]}
 
+    def node_facts(self, nid):
+        with self.driver.session() as s:
+            r = s.run(NODE_CYPHER, id=nid, skip=sorted(SKIP_RELS)).single()
+        if r is None:
+            return None
+        return {"id": nid, "name": r["name"], "label": r["label"], "edges": list(r["outs"]) + list(r["ins"])}
+
+    def web_facts(self, question, limit=4):
+        from diacare.web_ingest import norm
+        q = norm(question)
+        rels = [rel for rel, rx in REL_HINTS.items() if re.search(rx, q)]
+        with self.driver.session() as s:
+            return [dict(r) for r in s.run(WEB_CYPHER, q=q, rels=rels, pre=bool(_PRE.search(q)), limit=limit)]
+
+    def add_record(self, rec, stats=None):
+        """Ghi bản ghi web vào Neo4j bằng MERGE (chạy lại không nhân đôi). Dựng cạnh bằng add_web_record trên một
+        đồ thị tạm để dùng chung cách chuẩn hoá và đối chiếu với bản networkx."""
+        from diacare.web_ingest import NODE_TYPES, RELATIONS, norm
+        tmp = nx.MultiDiGraph()
+        for t in rec.get("triples", []):
+            for nid in (t["s_id"], t["o_id"]):
+                if nid in RISK_FACTORS:
+                    tmp.add_node(nid, label="RiskFactor", name=RISK_FACTORS[nid]["name"])
+        n = add_web_record(tmp, rec, stats)
+        with self.driver.session() as s:
+            for nid, d in tmp.nodes(data=True):
+                label = d.get("label")
+                if label not in NODE_TYPES and label != "Source":
+                    continue
+                s.run(WEB_NODE_CYPHER.format(label=label), id=nid, name=d.get("name", nid),
+                      norm=norm(d.get("name", nid)), url=d.get("url") or None)
+            for u, v, k, d in tmp.edges(keys=True, data=True):
+                rel = d["rel"]
+                if rel not in RELATIONS and rel not in ("claims_risk", "from_source"):
+                    continue
+                props = {kk: vv for kk, vv in d.items() if kk not in ("rel", "url")}
+                s.run(WEB_EDGE_CYPHER.format(rel=rel), u=u, v=v, url=d["url"], key=k, props=props)
+        return n
+
     def close(self):
         self.driver.close()
 
@@ -438,11 +813,37 @@ class MemoryKG:
 
     name = "networkx"
 
-    def __init__(self, g=None):
+    def __init__(self, g=None, stats=None):
         self.g = g if g is not None else load_default_graph()
+        self.stats = stats if stats is not None else _read_json(DEFAULT_STATS)
+        self.lock = threading.Lock()   # đồ thị dùng chung giữa các request; nạp link thì sửa nó
 
     def factor_facts(self, fid):
-        return factor_facts(self.g, fid) if fid in self.g else None
+        with self.lock:
+            return factor_facts(self.g, fid) if fid in self.g else None
+
+    def node_facts(self, nid):
+        with self.lock:
+            return node_facts(self.g, nid)
+
+    def web_facts(self, question, limit=4):
+        with self.lock:
+            return web_facts(self.g, question, limit)
+
+    def add_record(self, rec, stats=None):
+        with self.lock:
+            return add_web_record(self.g, rec, stats if stats is not None else self.stats)
+
+
+def _claim_pages(facts):
+    """Bài web đã nạp mà dòng yếu tố nguy cơ có nhắc: ghi đúng trang (tên bài và đường link) một lần."""
+    pages = {}
+    for f in facts:
+        for c in f.get("claims") or []:
+            if c.get("url"):
+                pages.setdefault(c["url"], (c.get("title") or "").strip()[:80])
+    return ["Trang web đã nạp được nhắc ở trên: "
+            + "; ".join((f"“{t}” " if t else "") + url for url, t in pages.items()) + "."] if pages else []
 
 
 class GraphAgent:
@@ -453,9 +854,20 @@ class GraphAgent:
 
     def lookup(self, question):
         facts = [f for f in (self.backend.factor_facts(fid) for fid in link_factors(question)[:self.limit]) if f]
+        web = self.backend.web_facts(question) if hasattr(self.backend, "web_facts") else []
+        cur, used = curated_lines(self.backend, question) if hasattr(self.backend, "node_facts") else ([], [])
+        query = None
+        if self.backend.name == "neo4j":
+            query = "\n\n".join([FACTOR_CYPHER.strip()] + ([NODE_CYPHER.strip()] if used else [])
+                                + ([WEB_CYPHER.strip()] if web else []))
         return {"backend": self.backend.name, "factors": [f["factor"] for f in facts],
-                "lines": [describe_factor(f) for f in facts], "facts": facts,
-                "query": FACTOR_CYPHER.strip() if self.backend.name == "neo4j" else None}
+                "lines": [describe_factor(f) for f in facts] + _claim_pages(facts) + cur + [_web_line(w) for w in web],
+                "facts": facts,
+                "entities": used, "web": web, "query": query}
+
+    def add_record(self, rec, stats=None):
+        """Nạp bản ghi web vào đồ thị đang chạy (networkx hoặc Neo4j). Trả số cạnh đã thêm."""
+        return self.backend.add_record(rec, stats)
 
 
 # ---------- đồ thị con đã dùng, để hiện trên giao diện ----------
@@ -469,7 +881,7 @@ def subgraph_edges(facts):
     rows = []
     for f in facts or []:
         for c in f.get("claims") or []:
-            rows.append({"factor": f["name"], "rel": "claims_risk", "source": c["source"],
+            rows.append({"factor": f["name"], "rel": "claims_risk", "source": c.get("url") or c["source"],
                          "detail": ("tài liệu nêu là yếu tố bảo vệ" if c["direction"] < 0
                                     else "tài liệu nêu là yếu tố nguy cơ") + f"; kiểm chứng BRFSS: {c['verdict']}"})
         a = f.get("association")
